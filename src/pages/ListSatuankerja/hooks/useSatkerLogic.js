@@ -888,6 +888,334 @@ export function useSatkerLogic() {
     }
   };
 
+  const editDataV2 = async (formDataToEdit) => {
+    let toastId;
+    let baseUrl;
+    let token;
+    let saveStarted = false;
+
+    const stagedIds = [];
+
+    try {
+      const archiveId = formDataToEdit?.id;
+
+      if (!archiveId) {
+        throw new Error("ID arsip tidak tersedia.");
+      }
+
+      baseUrl =
+        import.meta.env.REACT_APP_API_BASE_URL ||
+        import.meta.env.VITE_API_BASE_URL;
+
+      token = JSON.parse(
+        sessionStorage.getItem("auth") || "null",
+      )?.accessToken;
+
+      if (!baseUrl) {
+        throw new Error("Alamat API belum dikonfigurasi.");
+      }
+
+      if (!token) {
+        throw new Error(
+          "Sesi login sudah berakhir. Silakan login ulang.",
+        );
+      }
+
+      const pickFile = (value, label) => {
+        if (value instanceof File) {
+          return value;
+        }
+
+        if (
+          Array.isArray(value) ||
+          (
+            typeof FileList !== "undefined" &&
+            value instanceof FileList
+          )
+        ) {
+          const files = Array.from(value).filter(
+            (item) => item instanceof File,
+          );
+
+          if (files.length > 1) {
+            throw new Error(label + ": pilih satu file.");
+          }
+
+          return files[0] || null;
+        }
+
+        // Metadata atau URL dokumen lama bukan file upload baru.
+        return null;
+      };
+
+      const uploads = [
+        {
+          label: "Dokumen SPP",
+          idField: "upload_id",
+          file:
+            pickFile(formDataToEdit.dokumen, "Dokumen SPP") ||
+            pickFile(formDataToEdit.document, "Dokumen SPP"),
+        },
+        {
+          label: "Dokumen SPM",
+          idField: "upload_id_spm",
+          file: pickFile(
+            formDataToEdit.dokumen_spm,
+            "Dokumen SPM",
+          ),
+        },
+        {
+          label: "Dokumen SP2D",
+          idField: "upload_id_sp2d",
+          file: pickFile(
+            formDataToEdit.dokumen_sp2d,
+            "Dokumen SP2D",
+          ),
+        },
+      ].filter((item) => item.file);
+
+      // Validasi semua pilihan sebelum mulai mengirim file.
+      for (const { file, label } of uploads) {
+        if (file.size < 1) {
+          throw new Error(label + ": file kosong.");
+        }
+
+        if (file.size > 1536 * 1024 * 1024) {
+          throw new Error(
+            label + ": ukuran maksimal 1536 MiB.",
+          );
+        }
+
+        if (!/\.(pdf|zip|rar)$/i.test(file.name)) {
+          throw new Error(
+            label + ": format harus PDF, ZIP, atau RAR.",
+          );
+        }
+      }
+
+      const payload = new FormData();
+
+      const append = (name, value) => {
+        if (value !== undefined && value !== null) {
+          payload.append(name, String(value));
+        }
+      };
+
+      append(
+        "kode_biro",
+        currentMenu?.code ?? formDataToEdit.kode_biro,
+      );
+
+      append("no_spp", formDataToEdit.no_spp);
+
+      append(
+        "feedback",
+        formDataToEdit.catatan ??
+          formDataToEdit.feedback ??
+          "",
+      );
+
+      append("status", formDataToEdit.status);
+
+      if (formDataToEdit.kelengkapan !== undefined) {
+        append(
+          "questions",
+          JSON.stringify(formDataToEdit.kelengkapan),
+        );
+      }
+
+      if (formDataToEdit.verifikasi !== undefined) {
+        append(
+          "verifications",
+          JSON.stringify(formDataToEdit.verifikasi),
+        );
+      }
+
+      const jenisSPP =
+        (
+          /[A-Z]/.test(formDataToEdit.type || "")
+            ? formDataToEdit.type_id
+            : formDataToEdit.type
+        ) ||
+        formDataToEdit.type_id ||
+        formDataToEdit.jenis_spp;
+
+      append("jenis_spp", jenisSPP);
+
+      append(
+        "employee_status",
+        formDataToEdit.status_pegawai ?? "",
+      );
+
+      for (
+        const category of
+        formDataToEdit.kategori_penerima || []
+      ) {
+        append("category[]", category);
+      }
+
+      append("tahun", formDataToEdit.tahun);
+
+      if (
+        formDataToEdit.link !== null &&
+        formDataToEdit.link !== undefined
+      ) {
+        append(
+          "link",
+          CryptoJS.AES.encrypt(
+            formDataToEdit.link || "",
+            ENCRYPTION_KEY,
+          ).toString(),
+        );
+      }
+
+      append(
+        "jml_hal",
+        Number(formDataToEdit.jml_hal) || 0,
+      );
+
+      append(
+        "is_edit",
+        variantModal === "Edit" ? "true" : "false",
+      );
+
+      toastId = toast.info(
+        uploads.length
+          ? "Menyiapkan upload perubahan..."
+          : "Menyimpan perubahan...",
+        {
+          progress: 0,
+          autoClose: false,
+          closeButton: false,
+          isLoading: true,
+        },
+      );
+
+      const totalBytes = uploads.reduce(
+        (total, item) => total + item.file.size,
+        0,
+      );
+
+      let uploadedBytes = 0;
+      let displayedProgress = 0;
+
+      // Kirim dokumen yang berubah secara berurutan.
+      for (const item of uploads) {
+        const uploadId = await uploadArchiveFile({
+          baseUrl,
+          token,
+          file: item.file,
+
+          onProgress: (percent, label) => {
+            const overall =
+              (
+                90 *
+                (
+                  uploadedBytes +
+                  item.file.size * (percent / 95)
+                )
+              ) / totalBytes;
+
+            displayedProgress = Math.max(
+              displayedProgress,
+              Math.min(90, Math.floor(overall)),
+            );
+
+            toast.update(toastId, {
+              render:
+                item.label +
+                ": " +
+                label +
+                " (" +
+                displayedProgress +
+                "%)",
+              progress: displayedProgress / 100,
+            });
+          },
+        });
+
+        stagedIds.push(uploadId);
+        payload.append(item.idField, uploadId);
+
+        uploadedBytes += item.file.size;
+      }
+
+      toast.update(toastId, {
+        render: "Memproses perubahan arsip...",
+        progress: 0.95,
+      });
+
+      saveStarted = true;
+
+      const result = await archiveRequest({
+        baseUrl,
+        token,
+        path:
+          "/archive/edit/" +
+          encodeURIComponent(String(archiveId)),
+        body: payload,
+
+        // Retry potongan ditangani helper.
+        // Request perubahan akhir dikirim satu kali.
+        retry: false,
+      });
+
+      toast.update(toastId, {
+        render: "Perubahan arsip berhasil disimpan!",
+        type: "success",
+        progress: 1,
+        isLoading: false,
+        autoClose: 3000,
+      });
+
+      // Pertahankan hasil string untuk upload file seperti XHR lama.
+      return uploads.length
+        ? JSON.stringify(result)
+        : result;
+    } catch (error) {
+      const definiteRejection = [
+        400, 403, 404, 413, 415, 422,
+      ].includes(error.status);
+
+      if (!saveStarted || definiteRejection) {
+        for (const uploadId of stagedIds) {
+          try {
+            await archiveRequest({
+              baseUrl,
+              token,
+              path:
+                "/archive/uploads/" +
+                uploadId +
+                "/cancel",
+              body: {},
+            });
+          } catch {
+            // Sesi tersisa mengikuti cleanup kedaluwarsa.
+          }
+        }
+      }
+
+      const message =
+        error.message ||
+        "Gagal menyimpan perubahan arsip.";
+
+      if (toastId !== undefined) {
+        toast.update(toastId, {
+          render: message,
+          type: "error",
+          isLoading: false,
+          autoClose: 5000,
+        });
+      } else {
+        toast.error(message);
+      }
+
+      console.error("Perubahan arsip gagal:", message);
+
+      throw error;
+    }
+  };
+
   const checklistIsValid = (dataToCheck = formData) => {
     const strictStatuses = ["approved", "sp2d"];
 
@@ -1053,7 +1381,7 @@ export function useSatkerLogic() {
       if (variantModal === "Add") {
         await submitDataV2(formData);
       } else {
-        await editData(formData);
+        await editDataV2(formData);
       }
 
       toast.success("Data berhasil disimpan!");
