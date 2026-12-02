@@ -23,7 +23,6 @@ import {
   Flame,
   BadgeCent,
   ArrowLeftRight,
-  ArchiveRestore,
   MonitorDot,
   Award,
   CirclePercent,
@@ -67,7 +66,7 @@ export const menuItems = [
   {
     name: "Pelaksanaan Anggaran",
     path: "/pelaksanaan-anggaran",
-    children: [ 
+    children: [
       {
         name: "IKPA",
         path: "/ikpa",
@@ -78,7 +77,6 @@ export const menuItems = [
         path: "/realisasi",
         icon: <CircleDollarSign strokeWidth={3} />,
       },
-      
       {
         name: "Kompilasi",
         path: "/compilation",
@@ -127,7 +125,7 @@ export const menuItems = [
     name: "Kalender",
     path: "/kalender",
     icon: <Calendar strokeWidth={1.5} />,
-  },    
+  },
   {
     name: "Barang Milik Negara",
     adminOnly: true,
@@ -156,17 +154,14 @@ export const menuItems = [
     name: "Akuntansi Pelaporan",
     adminOnly: true,
     path: "/akuntansi-pelaporan",
-    children: [
-    ],
+    children: [],
     icon: <FileChartColumn strokeWidth={3} />,
   },
   {
     name: "Tata Usaha",
     adminOnly: true,
     path: "/tata-usaha",
-    children: [
-      
-    ],
+    children: [],
     icon: <BookUser strokeWidth={3} />,
   },
   {
@@ -178,11 +173,6 @@ export const menuItems = [
     name: "Helpdesk",
     path: "/dashboard/helpdesk",
     icon: <MessageSquare strokeWidth={3} />,
-  },
-  {
-    name: "Pengambilan Persediaan",
-    path: "/tata-usaha/pengambilan-persediaan",
-    icon: <ArchiveRestore  strokeWidth={3} />,
   },
   {
     name: "Manajemen",
@@ -199,6 +189,11 @@ export const menuItems = [
         icon: <DollarSign strokeWidth={1.5} />,
       },
       {
+        name: "Data IKPA",
+        path: "/management/ikpa",
+        icon: <Award strokeWidth={1.5} />,
+      },
+      {
         name: "Dashboard Manage",
         path: "/dashboard-management",
         icon: <GaugeCircle strokeWidth={3} />,
@@ -206,12 +201,4 @@ export const menuItems = [
     ],
     adminOnly: true,
   },
-  {
-    name: "Inventaris Kantor",
-    icon: <Archive  strokeWidth={3} />,
-    path: "/inventaris-kantor/admin",
-    adminOnly: true,
-  },
-  
-      
 ];

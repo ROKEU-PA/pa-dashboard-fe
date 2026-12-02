@@ -42,6 +42,7 @@ import IkpaV2Page from "./pages/IkpaV2";
 import RPDPage from "./pages/RPD";
 import RealizationPage from "./pages/Realization";
 import TeamsPaguManagementPage from "./pages/Management/TeamsPaguManagement";
+import IkpaDataManagementPage from "./pages/Management/IkpaDataManagement";
 // import "@/PDFWorkerSetup";
 
 const GlobalLoading = () => (
@@ -66,6 +67,7 @@ function App() {
   return (
     <>
       <ToastContainer position="top-right" autoClose={2000} />
+
       <Routes>
         <Route
           path="/"
@@ -77,6 +79,7 @@ function App() {
             )
           }
         />
+
         <Route
           path="/dashboard-utama"
           element={
@@ -91,6 +94,7 @@ function App() {
             </PrivateRoute>
           }
         />
+
         <Route
           path="/pelaksanaan-anggaran"
           element={
@@ -105,6 +109,7 @@ function App() {
             </PrivateRoute>
           }
         />
+
         <Route
           path="/barang-milik-negara"
           element={
@@ -119,6 +124,7 @@ function App() {
             </PrivateRoute>
           }
         />
+
         <Route
           path="/barang-milik-negara/status-psp"
           element={
@@ -133,6 +139,7 @@ function App() {
             </PrivateRoute>
           }
         />
+
         <Route
           path="/barang-milik-negara/kondisi-aset"
           element={
@@ -147,6 +154,7 @@ function App() {
             </PrivateRoute>
           }
         />
+
         <Route
           path="/barang-milik-negara/jumlah-jenis"
           element={
@@ -161,6 +169,7 @@ function App() {
             </PrivateRoute>
           }
         />
+
         <Route
           path="/tata-usaha"
           element={
@@ -175,30 +184,40 @@ function App() {
             </PrivateRoute>
           }
         />
-        
+
         {listMenu.map((data) => (
           <Route
             key={data?.id}
             path={`${data?.path}`}
             element={
               <PrivateRoute>
-                <AppLayout isAdmin={isAdmin} title={'E-SPP'} userName={userData?.name}>
+                <AppLayout
+                  isAdmin={isAdmin}
+                  title="E-SPP"
+                  userName={userData?.name}
+                >
                   <ListSatuanKerjaPage />
                 </AppLayout>
               </PrivateRoute>
             }
           />
         ))}
+
         <Route
           path="/satuan-kerja"
           element={
             <PrivateRoute>
-              <AppLayout isAdmin={isAdmin} title={"Satuan Kerja"} userName={userData?.name}>
+              <AppLayout
+                isAdmin={isAdmin}
+                title="Satuan Kerja"
+                userName={userData?.name}
+              >
                 <MenuPage />
               </AppLayout>
             </PrivateRoute>
           }
         />
+
         {listMenu.map((data) => (
           <Route
             key={data?.id}
@@ -210,7 +229,11 @@ function App() {
             })()}
             element={
               <PrivateRoute>
-                <AppLayout isAdmin={isAdmin} title={`E-SPP`} userName={userData?.name}>
+                <AppLayout
+                  isAdmin={isAdmin}
+                  title="E-SPP"
+                  userName={userData?.name}
+                >
                   <ListSatuanKerjaPage />
                 </AppLayout>
               </PrivateRoute>
@@ -222,7 +245,11 @@ function App() {
           path="/pengajuan/pengujian/:id"
           element={
             <PrivateRoute>
-              <AppLayout isAdmin={isAdmin} title="E-SPP" userName={userData?.name}>
+              <AppLayout
+                isAdmin={isAdmin}
+                title="E-SPP"
+                userName={userData?.name}
+              >
                 <PengajuanReviewPage />
               </AppLayout>
             </PrivateRoute>
@@ -233,7 +260,11 @@ function App() {
           path="/pengajuan/detail/:id"
           element={
             <PrivateRoute>
-              <AppLayout isAdmin={isAdmin} title="E-SPP" userName={userData?.name}>
+              <AppLayout
+                isAdmin={isAdmin}
+                title="E-SPP"
+                userName={userData?.name}
+              >
                 <PengajuanReviewPage />
               </AppLayout>
             </PrivateRoute>
@@ -244,13 +275,17 @@ function App() {
           path="/e-arsip"
           element={
             <PrivateRoute>
-              <AppLayout isAdmin={isAdmin} title="E-Arsip" userName={userData?.name}>
+              <AppLayout
+                isAdmin={isAdmin}
+                title="E-Arsip"
+                userName={userData?.name}
+              >
                 <ArchivePage />
               </AppLayout>
             </PrivateRoute>
           }
         />
-      
+
         <Route
           path="/e-arsip/tambah"
           element={
@@ -271,7 +306,11 @@ function App() {
           path="/proyeksi-rpd"
           element={
             <PrivateRoute>
-              <AppLayout isAdmin={isAdmin} title="Proyeksi RPD" userName={userData?.name}>
+              <AppLayout
+                isAdmin={isAdmin}
+                title="Proyeksi RPD"
+                userName={userData?.name}
+              >
                 <RPDPage />
               </AppLayout>
             </PrivateRoute>
@@ -288,6 +327,7 @@ function App() {
             </PrivateRoute>
           }
         />
+
         <Route
           path="/management/teams/pagu"
           element={
@@ -298,6 +338,18 @@ function App() {
             </PrivateRoute>
           }
         />
+
+        <Route
+          path="/management/ikpa"
+          element={
+            <PrivateRoute>
+              <AppLayout title="Manajemen E-SPP" isAdmin={isAdmin}>
+                <IkpaDataManagementPage />
+              </AppLayout>
+            </PrivateRoute>
+          }
+        />
+
         <Route
           path="/dashboard"
           element={
@@ -308,6 +360,7 @@ function App() {
             </PrivateRoute>
           }
         />
+
         <Route
           path="/dashboard/:subPage"
           element={
@@ -322,6 +375,7 @@ function App() {
             </PrivateRoute>
           }
         />
+
         <Route
           path="/dashboard/struktur-organisasi"
           element={
@@ -332,6 +386,7 @@ function App() {
             </PrivateRoute>
           }
         />
+
         <Route
           path="/dashboard-management"
           element={
@@ -342,77 +397,112 @@ function App() {
             </PrivateRoute>
           }
         />
+
         <Route
           path="/ikpa"
           element={
             <PrivateRoute>
-              <AppLayout isAdmin={isAdmin} title="Indikator Keuangan Pelaksanaan Anggaran" userName={userData?.name}>
+              <AppLayout
+                isAdmin={isAdmin}
+                title="Indikator Keuangan Pelaksanaan Anggaran"
+                userName={userData?.name}
+              >
                 <IkpaPage />
               </AppLayout>
             </PrivateRoute>
           }
         />
+
         <Route
           path="/realisasi"
           element={
             <PrivateRoute>
-              <AppLayout isAdmin={isAdmin} title="Realisasi Anggaran" userName={userData?.name}> 
+              <AppLayout
+                isAdmin={isAdmin}
+                title="Realisasi Anggaran"
+                userName={userData?.name}
+              >
                 <RealisasiPage />
               </AppLayout>
             </PrivateRoute>
           }
         />
-        
+
         <Route
           path="/kalender"
           element={
             <PrivateRoute>
-              <AppLayout isAdmin={isAdmin} title="Kalender" userName={userData?.name}>
+              <AppLayout
+                isAdmin={isAdmin}
+                title="Kalender"
+                userName={userData?.name}
+              >
                 <CalendarPage />
               </AppLayout>
             </PrivateRoute>
           }
         />
+
         <Route
           path="/monitoring"
           element={
             <PrivateRoute>
-              <AppLayout isAdmin={isAdmin} title="Monitoring E-SPP" userName={userData?.name}>
+              <AppLayout
+                isAdmin={isAdmin}
+                title="Monitoring E-SPP"
+                userName={userData?.name}
+              >
                 <MonitoringPage />
               </AppLayout>
             </PrivateRoute>
           }
         />
+
         <Route
           path="/report/sp2d"
           element={
             <PrivateRoute>
-              <AppLayout isAdmin={isAdmin} title="SP2D" userName={userData?.name}>
+              <AppLayout
+                isAdmin={isAdmin}
+                title="SP2D"
+                userName={userData?.name}
+              >
                 <ShowForAll />
               </AppLayout>
             </PrivateRoute>
           }
         />
+
         <Route
           path="/report/ikpa"
           element={
             <PrivateRoute>
-              <AppLayout isAdmin={isAdmin} title="IKPA" userName={userData?.name}>
+              <AppLayout
+                isAdmin={isAdmin}
+                title="IKPA"
+                userName={userData?.name}
+              >
                 <IkpaV2Page />
               </AppLayout>
             </PrivateRoute>
           }
         />
+
         <Route
           path="/report/realisasi"
           element={
             <PrivateRoute>
-              <AppLayout isAdmin={isAdmin} title="Realisasi Pelaksanaan Anggaran" userName={userData?.name}>
+              <AppLayout
+                isAdmin={isAdmin}
+                title="Realisasi Pelaksanaan Anggaran"
+                userName={userData?.name}
+              >
                 <RealizationPage />
               </AppLayout>
             </PrivateRoute>
           }
         />
+
         <Route
           path="/akuntansi-pelaporan"
           element={
@@ -427,6 +517,7 @@ function App() {
             </PrivateRoute>
           }
         />
+
         <Route
           path="/ptuk/dashboard"
           element={
@@ -437,6 +528,7 @@ function App() {
             </PrivateRoute>
           }
         />
+
         <Route
           path="/ptuk/lhp-kementrian"
           element={
@@ -447,6 +539,7 @@ function App() {
             </PrivateRoute>
           }
         />
+
         <Route
           path="/ptuk/kerugian-negara"
           element={
@@ -457,6 +550,7 @@ function App() {
             </PrivateRoute>
           }
         />
+
         <Route
           path="/ptuk/pnbp"
           element={
@@ -467,6 +561,7 @@ function App() {
             </PrivateRoute>
           }
         />
+
         <Route
           path="/ptuk/pengelola-keuangan"
           element={
@@ -477,6 +572,7 @@ function App() {
             </PrivateRoute>
           }
         />
+
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </>
