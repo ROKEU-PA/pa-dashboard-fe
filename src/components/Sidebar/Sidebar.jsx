@@ -1,6 +1,5 @@
-import { useAuth } from "@/contexts/AuthContexts";
-import { LogOut, ChevronDown, ChevronUp } from "lucide-react";
-import React, { useState, useContext, useEffect } from "react";
+import { useContext, useState, useEffect } from "react";
+import { ChevronDown } from "lucide-react";
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import { AppContext } from "@/contexts/AppContext";
 import { menuItems } from "./constants";
@@ -12,8 +11,11 @@ function Sidebar() {
   const role = userData?.role;
   const location = useLocation();
 
+  // Filter menu berdasarkan role pengguna
   const getFilteredMenuItems = () => {
-    if (role === "super_admin") return menuItems;
+    if (role === "super_admin") {
+      return menuItems;
+    }
 
     if (role === "user") {
       const allowedMenus = [
@@ -25,7 +27,10 @@ function Sidebar() {
         "Realisasi",
         "Kalender",
       ];
-      return menuItems.filter((item) => allowedMenus.includes(item.name));
+
+      return menuItems.filter((item) =>
+        allowedMenus.includes(item.name)
+      );
     }
 
     if (role === "pic" || role === "bend" || role === "kabiro") {
@@ -39,7 +44,10 @@ function Sidebar() {
         "Kalender",
         "Proyeksi RPD",
       ];
-      return menuItems.filter((item) => allowedMenus.includes(item.name));
+
+      return menuItems.filter((item) =>
+        allowedMenus.includes(item.name)
+      );
     }
 
     if (role === "admin") {
@@ -52,22 +60,24 @@ function Sidebar() {
         "Manajemen",
       ];
 
-      return (
-        menuItems
-          .filter((item) => allowedMenus.includes(item.name))
-          .map((item) => {
-            if (item.name === "Manajemen") {
-              return {
-                ...item,
-                children: item.children?.filter(
-                  (child) => child.name === "Akun Pengguna" || child.name === "Pagu Tim",
-                ),
-              };
-            }
+      return menuItems
+        .filter((item) => allowedMenus.includes(item.name))
+        .map((item) => {
+          if (item.name === "Manajemen") {
+            return {
+              ...item,
+              children: item.children?.filter((child) =>
+                [
+                  "Akun Pengguna",
+                  "Pagu Tim",
+                  "Data IKPA",
+                ].includes(child.name)
+              ),
+            };
+          }
 
-            return item;
-          })
-      );
+          return item;
+        });
     }
 
     if (role === "tim") {
@@ -78,14 +88,14 @@ function Sidebar() {
         "Kalender",
       ];
 
-      return menuItems.filter((item) => allowedMenus.includes(item.name));
+      return menuItems.filter((item) =>
+        allowedMenus.includes(item.name)
+      );
     }
 
     if (role === "guest") {
       const excludedMenus = [
         "Management",
-        "Inventaris Kantor",
-        "Pengambilan Persediaan",
         "E-SPP",
         "E-Arsip",
         "Monitoring",
@@ -93,6 +103,7 @@ function Sidebar() {
         "Realisasi",
         "Kalender",
       ];
+
       return menuItems
         .filter((item) => !excludedMenus.includes(item.name))
         .map((item) => {
@@ -101,37 +112,28 @@ function Sidebar() {
               ...item,
               children: item.children?.filter((child) =>
                 ["Dashboard", "IKPA", "Realisasi", "Kalender"].includes(
-                  child.name,
-                ),
+                  child.name
+                )
               ),
             };
           }
+
           return item;
         });
     }
 
     if (!role) {
-      const pathname = location.pathname;
-      if (pathname.includes("/inventaris-kantor")) {
-        return menuItems.filter((item) => item.name === "Inventaris Kantor");
-      }
-      if (pathname.includes("/tata-usaha")) {
-        return menuItems.filter(
-          (item) => item.name === "Pengambilan Persediaan",
-        );
-      }
       return [];
     }
+
+    return [];
   };
 
+  const filteredMenuItems = getFilteredMenuItems() ?? [];
+
+  // Mengatur dropdown dan navigasi parent
   const toggleDropdown = (item) => {
     const isOpen = openDropdown === item.name;
-
-    if (!item.children && item.path) {
-      setOpenDropdown(null);
-      navigate(item.path);
-      return;
-    }
 
     if (!isOpen && item.path) {
       navigate(item.path);
@@ -140,11 +142,15 @@ function Sidebar() {
     setOpenDropdown(isOpen ? null : item.name);
   };
 
+  // Membuka dropdown otomatis berdasarkan halaman aktif
   useEffect(() => {
     const currentPath = location.pathname;
 
-    const matchedMenu = getFilteredMenuItems().find((item) =>
-      item.children?.some((child) => currentPath.startsWith(child.path)),
+    const matchedMenu = filteredMenuItems.find((item) =>
+      item.children?.some(
+        (child) =>
+          child.path && currentPath.startsWith(child.path)
+      )
     );
 
     if (matchedMenu) {
@@ -152,12 +158,14 @@ function Sidebar() {
     } else {
       setOpenDropdown(null);
     }
-  }, [location.pathname]);
+  }, [location.pathname, role]);
 
   return (
     <div className="w-[270px] h-screen flex flex-col fixed top-0 left-0 bg-gradient-to-b from-[#082b67] to-[#061d49] text-[#dcecff] z-20 overflow-hidden transition-all duration-250">
+
       {/* Scrollable Area */}
       <div className="p-4 flex-1 overflow-y-auto sidebar-scroll relative z-10 custom-scrollbar">
+
         {/* Logo */}
         <img
           src="/rokeu_logo_white.webp"
@@ -167,46 +175,59 @@ function Sidebar() {
         />
 
         <nav className="flex flex-col w-full gap-1.5">
-          {getFilteredMenuItems().map((item, index) => {
+          {filteredMenuItems.map((item, index) => {
             if (item.children) {
               const isParentActive =
                 openDropdown === item.name ||
-                item.children.some((child) =>
-                  location.pathname.startsWith(child.path),
+                item.children.some(
+                  (child) =>
+                    child.path &&
+                    location.pathname.startsWith(child.path)
                 );
 
               return (
-                <div key={index} className="flex flex-col w-full">
+                <div
+                  key={index}
+                  className="flex flex-col w-full"
+                >
                   {/* Parent Dropdown */}
                   <div
-                    onClick={() => navigate(item?.path)}
+                    onClick={() => toggleDropdown(item)}
                     className={`relative flex justify-between items-center gap-3 px-3.5 py-2.5 h-[43px] rounded-[11px] text-md font-medium mx-auto w-full cursor-pointer transition-all duration-200 group ${
                       isParentActive
                         ? "bg-gradient-to-r from-[#1565C0]/80 to-[#42A5F5]/25 text-white"
                         : "text-[#cfe2f7] bg-transparent hover:bg-[#42A5F5]/15 hover:translate-x-[3px]"
                     }`}
                   >
-                    {/* Active Indicator (Garis Biru Muda Melayang) */}
+                    {/* Active Indicator */}
                     {isParentActive && (
                       <div className="absolute -left-3.5 top-1/2 -translate-y-1/2 w-1 h-6 rounded-full bg-[#53c7ff]"></div>
                     )}
 
                     <div className="flex items-center gap-3">
                       {item.icon}
-                      <span className="truncate">{item.name}</span>
+                      <span className="truncate">
+                        {item.name}
+                      </span>
                     </div>
+
                     <div
                       onClick={(e) => {
                         e.stopPropagation();
                         toggleDropdown(item);
                       }}
-                      className={`transition-transform duration-300 ${openDropdown === item.name ? "rotate-180" : ""}`}
+                      className={`transition-transform duration-300 ${
+                        openDropdown === item.name
+                          ? "rotate-180"
+                          : ""
+                      }`}
                     >
-                      {/* Cukup pakai ChevronDown, animasinya dihandle oleh rotate-180 */}
                       <ChevronDown
                         size={16}
                         className={
-                          isParentActive ? "text-white" : "text-[#7095bf]"
+                          isParentActive
+                            ? "text-white"
+                            : "text-[#7095bf]"
                         }
                       />
                     </div>
@@ -215,7 +236,8 @@ function Sidebar() {
                   {/* Submenu */}
                   {openDropdown === item.name && (
                     <div className="relative w-full flex flex-col mt-1 mb-2 gap-1 animate-[fadeIn_0.3s_ease]">
-                      {/* 🔥 Garis Hierarki (Tree Line) */}
+
+                      {/* Tree Line */}
                       <div className="absolute left-[22px] top-1 bottom-1 w-[1.5px] bg-[#42A5F5]/20 rounded-full"></div>
 
                       {item.children.map((subItem) => (
@@ -233,17 +255,24 @@ function Sidebar() {
                         >
                           {({ isActive }) => (
                             <>
-                              {/* 🔥 Dot Indicator menimpa garis jika aktif */}
+                              {/* Dot Indicator */}
                               {isActive && (
                                 <div className="absolute left-[19.5px] w-1.5 h-1.5 rounded-full bg-[#53c7ff] shadow-[0_0_8px_rgba(83,199,255,0.6)]"></div>
                               )}
 
                               <div
-                                className={`${isActive ? "text-[#53c7ff]" : "text-[#7095bf]"} transition-colors`}
+                                className={`${
+                                  isActive
+                                    ? "text-[#53c7ff]"
+                                    : "text-[#7095bf]"
+                                } transition-colors`}
                               >
                                 {subItem.icon}
                               </div>
-                              <span className="truncate">{subItem.name}</span>
+
+                              <span className="truncate">
+                                {subItem.name}
+                              </span>
                             </>
                           )}
                         </NavLink>
@@ -252,36 +281,38 @@ function Sidebar() {
                   )}
                 </div>
               );
-            } else {
-              {
-                /* Menu Tanpa Anak (Single Link) */
-              }
-              return (
-                <NavLink
-                  to={item.path}
-                  end
-                  key={item.path}
-                  className={({ isActive }) =>
-                    `relative flex justify-start items-center gap-3 px-3.5 py-2.5 h-[43px] rounded-[11px] text-md font-medium mx-auto w-full transition-all duration-200 group ${
-                      isActive
-                        ? "bg-gradient-to-r from-[#1565C0]/80 to-[#42A5F5]/25 text-white"
-                        : "text-[#cfe2f7] bg-transparent hover:bg-[#42A5F5]/15 hover:translate-x-[3px]"
-                    }`
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      {/* Active Indicator */}
-                      {isActive && (
-                        <div className="absolute -left-3.5 top-1/2 -translate-y-1/2 w-1 h-6 rounded-full bg-[#53c7ff]"></div>
-                      )}
-                      {item.icon}
-                      <span className="truncate">{item.name}</span>
-                    </>
-                  )}
-                </NavLink>
-              );
             }
+
+            // Menu Tanpa Anak (Single Link)
+            return (
+              <NavLink
+                to={item.path}
+                end
+                key={item.path}
+                className={({ isActive }) =>
+                  `relative flex justify-start items-center gap-3 px-3.5 py-2.5 h-[43px] rounded-[11px] text-md font-medium mx-auto w-full transition-all duration-200 group ${
+                    isActive
+                      ? "bg-gradient-to-r from-[#1565C0]/80 to-[#42A5F5]/25 text-white"
+                      : "text-[#cfe2f7] bg-transparent hover:bg-[#42A5F5]/15 hover:translate-x-[3px]"
+                  }`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {/* Active Indicator */}
+                    {isActive && (
+                      <div className="absolute -left-3.5 top-1/2 -translate-y-1/2 w-1 h-6 rounded-full bg-[#53c7ff]"></div>
+                    )}
+
+                    {item.icon}
+
+                    <span className="truncate">
+                      {item.name}
+                    </span>
+                  </>
+                )}
+              </NavLink>
+            );
           })}
         </nav>
       </div>
@@ -293,7 +324,7 @@ function Sidebar() {
         </span>
       </div>
 
-      {/* Gambar Dekorasi di Pojok Kanan Bawah */}
+      {/* Gambar Dekorasi */}
       <img
         src="/logo-kemnaker-decoration.webp"
         alt="logo-decoration"
