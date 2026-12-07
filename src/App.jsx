@@ -35,6 +35,7 @@ import StrukturOrganisasi from "./pages/OrganizationalStructure";
 import ArchivePage from "./pages/ListSatuankerja/arsip";
 import TambahArsip from "@/pages/ListSatuankerja/TambahArsip";
 import MonitoringPage from "./pages/Monitoring";
+import NotifikasiBot from "./pages/NotifikasiBot";
 import PengajuanReviewPage from "./pages/ListSatuankerja/PengajuanReviewPage";
 import ShowForAll from "./pages/ShowForAll";
 import NotFoundPage from "./pages/NotFound";
@@ -380,6 +381,24 @@ function App() {
               <AppLayout isAdmin={isAdmin} title="Monitoring E-SPP" userName={userData?.name}>
                 <MonitoringPage />
               </AppLayout>
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/notifikasi-bot/*"
+          element={
+            <PrivateRoute>
+              {(isAdmin || userData?.role === "super_admin") ? (
+                <AppLayout
+                  isAdmin={isAdmin}
+                  title="Notifikasi Bot"
+                  userName={userData?.name}
+                >
+                  <NotifikasiBot />
+                </AppLayout>
+              ) : (
+                <Navigate to="/dashboard-utama" replace />
+              )}
             </PrivateRoute>
           }
         />

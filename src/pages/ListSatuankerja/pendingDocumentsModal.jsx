@@ -21,6 +21,21 @@ import {
 
 const PAGE_SIZE = 5;
 const MAX_PENDING = 10;
+const readCache = (key) => {
+  try {
+    return JSON.parse(sessionStorage.getItem("pending_modal_" + key) || "null");
+  } catch {
+    return null;
+  }
+};
+
+const writeCache = (key, value) => {
+  try {
+    sessionStorage.setItem("pending_modal_" + key, JSON.stringify(value));
+  } catch {
+    // abaikan
+  }
+};
 
 /* =========================================================
    HELPERS
@@ -36,7 +51,6 @@ const firstDefined = (obj, keys, fallback = undefined) => {
       return obj[key];
     }
   }
-
   return fallback;
 };
 
@@ -104,7 +118,6 @@ const getUpdaterValue = (doc) =>
 
 const getUpdater = (doc) => {
   const value = getUpdaterValue(doc);
-
   const name =
     value && typeof value === "object"
       ? value.name ??
@@ -163,7 +176,6 @@ const getSummaryData = (response) => {
   ) {
     return body.data;
   }
-
   return body?.data ?? body ?? {};
 };
 
@@ -254,13 +266,12 @@ export default function PendingDocumentsModal({
   onSummaryChange,
 }) {
   const { userData } = useContext(AppContext);
-
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-
+  const [isEmpty, setIsEmpty] = useState(false);
+  const [initialLoaded, setInitialLoaded] = useState(false);
   const [activeTab, setActiveTab] = useState("diproses");
   const [page, setPage] = useState(1);
-
   const [picSummary, setPicSummary] = useState({
     totalDiproses: 0,
     totalFix: 0,
@@ -331,6 +342,7 @@ export default function PendingDocumentsModal({
   const fetchData = useCallback(
     async (force = false) => {
       if (!open) return;
+      if (!String(code ?? "").trim()) return;
 
       const requestKey = `${code ?? ""}-${
         isPic ? "PIC" : "USER"
@@ -344,8 +356,20 @@ export default function PendingDocumentsModal({
       }
 
       lastRequestKey.current = requestKey;
+      const cached = readCache(requestKey);
+      const hasCache = Boolean(cached && cached.total > 0);
 
-      setLoading(true);
+      if (hasCache) {
+        if (isPic) {
+          setPicSummary((prev) => ({ ...prev, ...cached.summary }));
+        } else {
+          setUserSummary((prev) => ({ ...prev, ...cached.summary }));
+        }
+        setIsEmpty(false);
+        setInitialLoaded(true);
+      }
+
+      setLoading(!hasCache);
       setErrorMessage("");
 
       try {
@@ -371,19 +395,54 @@ export default function PendingDocumentsModal({
         ===================================================== */
 
         if (isPic) {
+          const approvePromise = apiRequest({
+            url: `/archive/approve-list?biro_code=${encodedBiroCode}`,
+            token,
+          });
+
+          const picPromise = apiRequest({
+            url: `/archive/pic-summary?biro_code=${encodedBiroCode}`,
+            token,
+          });
+
+          // popup langsung tampil begitu approve-list selesai dan ada isinya
+          approvePromise
+            .then((res) => {
+              if (!mountedRef.current || res?.success === false) return;
+
+              const s = getSummaryData(res);
+              const first = getSummaryList(s, [
+                "list_approved",
+                "list_approve",
+                "list_diproses",
+                "list_perlu_proses",
+                "list_process",
+              ]);
+              const total = getSummaryTotal(
+                s,
+                ["total_approved", "total_approve", "total_diproses", "total"],
+                first.length
+              );
+
+              if (total > 0) {
+                setPicSummary((prev) => ({
+                  ...prev,
+                  totalDiproses: total,
+                  listDiproses: [...first],
+                }));
+                setIsEmpty(false);
+                setInitialLoaded(true);
+                setLoading(false);
+              }
+            })
+            .catch(() => {});
+
           const [
             approveResponse,
             picResponse,
           ] = await Promise.all([
-            apiRequest({
-              url: `/archive/approve-list?biro_code=${encodedBiroCode}`,
-              token,
-            }),
-
-            apiRequest({
-              url: `/archive/pic-summary?biro_code=${encodedBiroCode}`,
-              token,
-            }),
+            approvePromise,
+            picPromise,
           ]);
 
           checkResponse(
@@ -401,6 +460,52 @@ export default function PendingDocumentsModal({
 
           const summary =
             getSummaryData(picResponse);
+          const earlyApproveList = getSummaryList(approveSummary, [
+            "list_approved",
+            "list_approve",
+            "list_diproses",
+            "list_perlu_proses",
+            "list_process",
+          ]);
+
+          const earlyFixList = getSummaryList(summary, [
+            "list_fix",
+            "list_fix_not_pic_rev_gt0",
+            "listfix_not_pic_revgt0",
+            "list_perlu_fix",
+            "list_perlu_fix_pic",
+            "list_diperbaiki",
+          ]);
+
+          const earlyDiproses = getSummaryTotal(
+            approveSummary,
+            ["total_approved", "total_approve", "total_diproses", "total"],
+            earlyApproveList.length
+          );
+
+          const earlyFix = getSummaryTotal(
+            summary,
+            ["total_fix", "total"],
+            earlyFixList.length
+          );
+
+          if (mountedRef.current) {
+            setPicSummary((prev) => ({
+              ...prev,
+              totalDiproses: earlyDiproses,
+              totalFix: earlyFix,
+              listDiproses: [...earlyApproveList],
+              listFix: earlyFixList.filter(
+                (doc) =>
+                  isFix(doc) &&
+                  getRevision(doc) > 0 &&
+                  getUpdater(doc) !== "PA PIC"
+              ),
+            }));
+            setIsEmpty(earlyDiproses + earlyFix === 0);
+            setInitialLoaded(true);
+            setLoading(false);
+          }
 
  
           /* ================================================
@@ -456,7 +561,6 @@ export default function PendingDocumentsModal({
             );
 
             const pageSummary = getSummaryData(pageResponse);
-
             const pageData = getSummaryList(
               pageSummary,
               approvedKeys
@@ -465,10 +569,7 @@ export default function PendingDocumentsModal({
             rawDiproses.push(...pageData);
           }
 
-          // Tampilkan semua data dari API tanpa filter tambahan
           const filteredDiproses = rawDiproses;
-
-          // Ambil total Approved dari Backend
           const totalDiproses = getSummaryTotal(
             approveSummary,
             [
@@ -501,7 +602,6 @@ export default function PendingDocumentsModal({
           );
 
           let rawFix = getSummaryList(summary, fixKeys);
-
           const lastFixPage = Math.max(
             1,
             Number(
@@ -525,9 +625,7 @@ export default function PendingDocumentsModal({
             );
 
             const pageSummary = getSummaryData(pageResponse);
-
             const pageList = getSummaryList(pageSummary, fixKeys);
-
             rawFix = [...rawFix, ...pageList];
           }
 
@@ -550,8 +648,6 @@ export default function PendingDocumentsModal({
           /* ================================================
             ACTION BUTTONS PIC
           ================================================ */
-
-          // APPROVE: mengikuti API approve-list
           const approveActionButtons =
             approveSummary?.action_buttons ?? {};
 
@@ -564,7 +660,6 @@ export default function PendingDocumentsModal({
                   ? approveActionButtons.submit_approve
                   : false;
 
-          // FIX: mengikuti API pic-summary jika flag tersedia
           const actionButtons =
             summary?.action_buttons ?? {};
 
@@ -592,14 +687,16 @@ export default function PendingDocumentsModal({
           if (!mountedRef.current) return;
 
           setPicSummary(nextSummary);
+          setIsEmpty(totalDiproses + totalFix === 0);
+          writeCache(requestKey, {
+            total: totalDiproses + totalFix,
+            summary: nextSummary,
+          });
 
           callbackRef.current?.({
             jumlahDiprosesPIC: totalDiproses,
-
             jumlahPerluDiperbaiki: totalFix,
-
             totalDiperbaikiRevGte1: totalFix,
-
             canSubmitApprove,
             canSubmitFix,
 
@@ -609,9 +706,7 @@ export default function PendingDocumentsModal({
                 : canSubmitFix,
 
             canAddSubmission: true,
-
             activeTab: activeTabRef.current,
-
             notePIC: nextSummary.note,
           });
         } else {
@@ -646,6 +741,25 @@ export default function PendingDocumentsModal({
           )
         );
 
+        const earlyTotal = getSummaryTotal(
+          summary,
+          ["perlu_difix", "total"],
+          rawList.length
+        );
+
+        if (mountedRef.current) {
+          setUserSummary((prev) => ({
+            ...prev,
+            totalPerluDiperbaiki: earlyTotal,
+            listPerluDiperbaiki: rawList.filter(
+              (doc) => isFix(doc) && getUpdater(doc) === "PA PIC"
+            ),
+          }));
+          setIsEmpty(earlyTotal === 0);
+          setInitialLoaded(true);
+          setLoading(false);
+        }
+
         // Ambil seluruh halaman berikutnya
         for (let page = 2; page <= lastPage; page++) {
           const pageResponse = await apiRequest({
@@ -659,7 +773,6 @@ export default function PendingDocumentsModal({
           );
 
           const pageSummary = getSummaryData(pageResponse);
-
           const pageList = getSummaryList(pageSummary, [
             "list_perlu_difix",
           ]);
@@ -694,6 +807,11 @@ export default function PendingDocumentsModal({
           if (!mountedRef.current) return;
 
           setUserSummary(nextSummary);
+          setIsEmpty(total === 0);
+          writeCache(requestKey, {
+            total,
+            summary: nextSummary,
+          });
 
           callbackRef.current?.({
             jumlahPerluDiperbaikiPAPIC: total,
@@ -711,6 +829,7 @@ export default function PendingDocumentsModal({
 
         if (!mountedRef.current) return;
 
+        setIsEmpty(false);
         setErrorMessage(
           error?.message ||
             "Gagal memuat summary SPP."
@@ -718,6 +837,7 @@ export default function PendingDocumentsModal({
       } finally {
         if (mountedRef.current) {
           setLoading(false);
+          setInitialLoaded(true);
         }
       }
     },
@@ -727,7 +847,6 @@ export default function PendingDocumentsModal({
   /* =========================================================
      EFFECT FETCH
   ========================================================= */
-
   useEffect(() => {
     if (!open) {
       lastRequestKey.current = "";
@@ -740,7 +859,6 @@ export default function PendingDocumentsModal({
   /* =========================================================
      RESET PAGINATION
   ========================================================= */
-
   useEffect(() => {
     setPage(1);
   }, [activeTab, open]);
@@ -780,7 +898,6 @@ export default function PendingDocumentsModal({
   /* =========================================================
      PAGINATION
   ========================================================= */
-
   const totalPages = Math.max(
     1,
     Math.ceil(dataAktif.length / PAGE_SIZE)
@@ -826,26 +943,18 @@ export default function PendingDocumentsModal({
       callbackRef.current?.({
         jumlahDiprosesPIC:
           totalDiprosesPIC,
-
         jumlahPerluDiperbaiki:
           totalDiperbaikiPIC,
-
         totalDiperbaikiRevGte1:
           totalDiperbaikiPIC,
-
         canSubmitApprove:
           picSummary.canSubmitApprove,
-
         canSubmitFix:
           picSummary.canSubmitFix,
-
         canSubmitTest:
           canSubmitTest === true,
-
         canAddSubmission: true,
-
         activeTab: tab,
-
         notePIC: picSummary.note,
       });
     }
@@ -983,24 +1092,17 @@ export default function PendingDocumentsModal({
                   )
                 )}
               </td>
-
-              {/* DIPERBAIKI OLEH */}
-
-              {/* <td className="whitespace-nowrap px-3 py-2 text-xs text-slate-600">
-                {getUpdaterLabel(doc)}
-              </td> */}
             </>
           )}
         </tr>
       );
     });
 
-  if (!open) return null;
+  if (!open || !initialLoaded || isEmpty) return null;
 
   /* =========================================================
      RENDER
   ========================================================= */
-
   return (
     <Dialog
       open={open}

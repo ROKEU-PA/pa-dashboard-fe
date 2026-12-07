@@ -38,6 +38,16 @@ function Arsip() {
 
   const { listMenu, userData } = useContext(AppContext);
 
+  // [REVISI] Normalisasi role: semua role selain "user" diperlakukan seperti PIC/Admin
+  const role = String(
+    userData?.role ?? userData?.role_name ?? userData?.user?.role ?? ""
+  )
+    .trim()
+    .toLowerCase();
+
+  const isRegularUser = role === "user";
+  const isPicAdmin = Boolean(role) && !isRegularUser;
+
   const {
     openEditModal,
     formData,
@@ -52,6 +62,15 @@ function Arsip() {
     types,
     handleChange,
     handleSubmit,
+    // [REVISI] state tabel diambil dari hook supaya sama dengan yang dipakai fetchTable
+    page,
+    setPage,
+    rowsPerPage,
+    setRowsPerPage,
+    totalPages,
+    sortBy,
+    sortDir,
+    handleSortChange,
   } = useSatkerLogic();
 
   // STATE LOKAL UNTUK UI
@@ -68,11 +87,7 @@ function Arsip() {
   const [variantModal, setVariantModal] = useState("");
   const [isOpenModal, setIsOpenModal] = useState(false);
 
-  const [sortBy, setSortBy] = useState("created_at");
-  const [sortDir, setSortDir] = useState("desc");
-  const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [totalPages] = useState(1);
+  // [REVISI] state sortBy, sortDir, page, rowsPerPage, totalPages lokal dihapus (sudah dari hook)
 
   const [selectOpen, setSelectOpen] = useState(false);
   const [selectOpenJenis, setSelectOpenJenis] = useState(false);
@@ -147,14 +162,7 @@ const isStateRestored = React.useRef(false);
 
   const fileExtension = getFileExtension(pdfToOpen);
 
-  const handleSortChange = (key) => {
-    if (sortBy === key) {
-      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
-    } else {
-      setSortBy(key);
-      setSortDir("asc");
-    }
-  };
+  // [REVISI] handleSortChange lokal dihapus (sudah dari hook)
 
   const handleFilterChange = (key, value) => {
     setFilter((prev) => {
@@ -194,13 +202,14 @@ const handleApplyFilter = (e) => {
 
     setFilter({
       tahun: moment().year().toString(),
+      // [REVISI] satkerOptions adalah array, ambil elemen pertama
       satker:
         isRegularUser && satkerOptions.length > 0
-          ? satkerOptions.value
+          ? satkerOptions[0].value
           : "",
       satkerName:
         isRegularUser && satkerOptions.length > 0
-          ? satkerOptions.label
+          ? satkerOptions[0].label
           : "",
       searchKey: "",
       startDate: null,
@@ -213,6 +222,8 @@ const handleApplyFilter = (e) => {
 
   useEffect(() => {
     if (isFiltered) fetchTable();
+    // [REVISI] fetchTable dikeluarkan dari dependency supaya tidak looping
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     isFiltered,
     filter.tahun,
@@ -224,7 +235,6 @@ const handleApplyFilter = (e) => {
     rowsPerPage,
     sortBy,
     sortDir,
-    fetchTable,
   ]);
 
 
@@ -234,13 +244,14 @@ const handleApplyFilter = (e) => {
   }, [fetchType]);
 
   // Atur modal berdasarkan role dan status filter.
+  // [REVISI] memakai role yang sudah dinormalisasi
   useEffect(() => {
-    if (!userData?.role || isFiltered) return;
+    if (!role || isFiltered) return;
 
-    if (userData.role === "user") {
+    if (isRegularUser) {
       setIsFilterModalOpen(true);
     }
-  }, [userData, isFiltered]);
+  }, [role, isFiltered]);
 
   useEffect(() => {
     if (userData && userData?.role === "user") {
@@ -265,7 +276,8 @@ const handleApplyFilter = (e) => {
 
  {/* STATE 1: EMPTY STATE */}
 {!isFiltered ? (
-  userData?.role === "admin" || userData?.role === "pic" ? (
+  // [REVISI] admin dan pic (semua role selain user) melihat halaman Pilih Aksi
+  isPicAdmin ? (
     <div className="relative flex-1 flex flex-col items-center justify-center p-8 md:p-12 text-center bg-white dark:bg-[#111C30]/80 rounded-[28px] shadow-[0_8px_40px_rgba(0,0,0,0.05)] dark:shadow-[0_8px_40px_rgba(0,0,0,0.2)] backdrop-blur-md border border-slate-100 dark:border-white/10 min-h-[70vh] overflow-hidden transition-colors">
 
       {/* BACKGROUND DECORATION */}
@@ -493,7 +505,8 @@ const handleApplyFilter = (e) => {
               </Button>
 
               {/* TAMBAH ARSIP */}
-              {userData?.role === "pic" && (
+              {/* [REVISI] admin dan pic */}
+              {isPicAdmin && (
                 <Button
                   variant="custom"
                   onClick={() => {
@@ -512,7 +525,8 @@ const handleApplyFilter = (e) => {
               )}
 
               {/* KEMBALI KE PILIH AKSI */}
-              {(userData?.role === "admin" || userData?.role === "pic") && (
+              {/* [REVISI] admin dan pic */}
+              {isPicAdmin && (
                 <button
                   type="button"
                   onClick={() => {
@@ -666,17 +680,9 @@ const handleApplyFilter = (e) => {
                           );
                         }
 
-                        const role = userData?.role;
-
-                        const isAdminRole = [
-                          "admin",
-                          "pic",
-                          "super_admin",
-                          "superadmin",
-                        ].includes(role);
-
+                        // [REVISI] const role dan isAdminRole dihapus, pakai isPicAdmin
                         if (
-                          isAdminRole &&
+                          isPicAdmin &&
                           col.key === "action"
                         ) {
                           return (
