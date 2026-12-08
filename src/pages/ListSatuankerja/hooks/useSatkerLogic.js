@@ -11,6 +11,10 @@ import {
   getCurrentSatuanKerja,
   isPengajuanPath,
 } from "@/pages/ListSatuankerja/satkerHooks";
+import {
+  archiveRequest,
+  uploadArchiveFile,
+} from "@/utils/archiveChunkUpload";
 
 export function useSatkerLogic() {
   let ENCRYPTION_KEY = import.meta.env.REACT_APP_ENCRYPTION_KEY;
@@ -35,7 +39,6 @@ export function useSatkerLogic() {
     status: null,
   });
 
-
   // Table & Pagination States
   const [dataTable, setDataTable] = useState([]);
   const [page, setPage] = useState(0);
@@ -44,13 +47,11 @@ export function useSatkerLogic() {
   const [sortBy, setSortBy] = useState("created_at");
   const [sortDir, setSortDir] = useState("desc");
   const [jumlahDiprosesPIC, setJumlahDiprosesPIC] = useState(0);
-  const [jumlahPerluDiperbaiki, setJumlahPerluDiperbaiki] =
-    useState(0);
+  const [jumlahPerluDiperbaiki, setJumlahPerluDiperbaiki] = useState(0);
   const [jumlahPerluDiperbaikiPAPIC, setJumlahPerluDiperbaikiPAPIC] =
     useState(0);
   const [canSubmitTest, setCanSubmitTest] = useState(null);
-  const [totalDiperbaikiRevGte1, setTotalDiperbaikiRevGte1] =
-    useState(0);
+  const [totalDiperbaikiRevGte1, setTotalDiperbaikiRevGte1] = useState(0);
   const [summaryNote, setSummaryNote] = useState("");
   // Summary khusus User
   const [canAddSubmission, setCanAddSubmission] = useState(null);
@@ -105,48 +106,48 @@ export function useSatkerLogic() {
     }
   };
 
-    const handleDateChange = (key, value) => {
-      if (key === "status") {
-        // sessionStorage.setItem("espp_status_filter", value);
-
-        setPage(0);
-        setFilter((prev) => ({
-          ...prev,
-          status: value,
-        }));
-
-        return;
-      }
-
-      setFilter((prev) => {
-        const newFilter = {
-          ...prev,
-          [key]: value,
-        };
-
-        if (
-          key === "startDate" &&
-          newFilter.endDate &&
-          value > newFilter.endDate
-        ) {
-          newFilter.endDate = "";
-        }
-
-        return newFilter;
-      });
-    };
-
-    const handleStatusChange = (value) => {
-      const status = value || "";
-
-      // sessionStorage.setItem("espp_status_filter", status);
+  const handleDateChange = (key, value) => {
+    if (key === "status") {
+      // sessionStorage.setItem("espp_status_filter", value);
 
       setPage(0);
-
       setFilter((prev) => ({
         ...prev,
-        status,
+        status: value,
       }));
+
+      return;
+    }
+
+    setFilter((prev) => {
+      const newFilter = {
+        ...prev,
+        [key]: value,
+      };
+
+      if (
+        key === "startDate" &&
+        newFilter.endDate &&
+        value > newFilter.endDate
+      ) {
+        newFilter.endDate = "";
+      }
+
+      return newFilter;
+    });
+  };
+
+  const handleStatusChange = (value) => {
+    const status = value || "";
+
+    // sessionStorage.setItem("espp_status_filter", status);
+
+    setPage(0);
+
+    setFilter((prev) => ({
+      ...prev,
+      status,
+    }));
     setPage(0);
   };
 
@@ -176,13 +177,9 @@ export function useSatkerLogic() {
 
       const summary = res.data;
 
-      setJumlahDiprosesPIC(
-        Number(summary.list_approve?.total) || 0
-      );
+      setJumlahDiprosesPIC(Number(summary.list_approve?.total) || 0);
 
-      setTotalDiperbaikiRevGte1(
-        Number(summary.total_fix) || 0
-      );
+      setTotalDiperbaikiRevGte1(Number(summary.total_fix) || 0);
 
       setSummaryNote(summary.note || "");
     } catch (error) {
@@ -192,183 +189,171 @@ export function useSatkerLogic() {
 
   // TAMBAHAN BARU
   const getRevision = (item) =>
-    Number(
-      item?.rev_ ??
-        item?.rev__ ??
-        item?.revisi_ ??
-        item?.revision_ ??
-        0
-    );
+    Number(item?.rev_ ?? item?.rev__ ?? item?.revisi_ ?? item?.revision_ ?? 0);
 
-    const getUpdater = (item) => {
-      const updater =
-        item?.updated_by ??
-        item?.update_by ??
-        item?.updated_by__ ??
-        item?.updated_by_ ??
-        item?.update_by__ ??
-        item?.update_by_ ??
-        item?.diperbaiki_oleh__ ??
-        item?.diperbaiki_oleh_;
+  const getUpdater = (item) => {
+    const updater =
+      item?.updated_by ??
+      item?.update_by ??
+      item?.updated_by__ ??
+      item?.updated_by_ ??
+      item?.update_by__ ??
+      item?.update_by_ ??
+      item?.diperbaiki_oleh__ ??
+      item?.diperbaiki_oleh_;
 
-      const updaterName =
-        typeof updater === "object" && updater !== null
-          ? updater.name
-          : updater;
+    const updaterName =
+      typeof updater === "object" && updater !== null ? updater.name : updater;
 
-      return String(updaterName ?? "")
-        .trim()
-        .toUpperCase();
-    };
+    return String(updaterName ?? "")
+      .trim()
+      .toUpperCase();
+  };
 
-      // Summary untuk User
-      const fetchUserSummary = async () => {
-        try {
-          const res = await apiRequest({
-            url: "/archive/user-summary",
-            token: accessToken,
-          });
+  // Summary untuk User
+  const fetchUserSummary = async () => {
+    try {
+      const res = await apiRequest({
+        url: "/archive/user-summary",
+        token: accessToken,
+      });
 
-          if (!res?.success || !res?.data) return;
+      if (!res?.success || !res?.data) return;
 
-          const summary = res.data;
+      const summary = res.data;
 
-          setJumlahPerluDiperbaikiPAPIC(
-            Number(summary.total_fix_pic) || 0
-          );
+      setJumlahPerluDiperbaikiPAPIC(Number(summary.total_fix_pic) || 0);
 
-          setCanAddSubmission(
-            summary.can_add_submission ?? null
-          );
+      setCanAddSubmission(summary.can_add_submission ?? null);
 
-          setUserSummaryNote(summary.note || "");
-        } catch (error) {
-          console.error("Gagal mengambil summary User:", error);
-        }
-      };
+      setUserSummaryNote(summary.note || "");
+    } catch (error) {
+      console.error("Gagal mengambil summary User:", error);
+    }
+  };
 
   // ==========================================
   // 3. API CALLS
   // ==========================================
-    const fetchTable = async () => {
-      try {
-        const isPengajuan = isPengajuanPath(location.pathname);
+  const fetchTable = useCallback(async () => {
+    try {
+      const isPengajuan = isPengajuanPath(location.pathname);
 
-        const tahun = isPengajuan
-          ? new Date().getFullYear()
-          : filter.tahun;
+      const tahun = isPengajuan ? new Date().getFullYear() : filter.tahun;
 
-        const status = isPengajuan ? filter.status : "arsip";
+      const status = isPengajuan ? filter.status : "arsip";
+      const query = buildQueryString({
+        biro_code: currentMenu?.code ?? filter?.satker,
+        ...(tahun ? { tahun } : {}),
+        status,
+        search_key: filter.searchKey,
+        page: page + 1,
+        per_page: rowsPerPage,
+        sort_by: sortBy,
+        sort_dir: sortDir,
+        start_date: filter.startDate
+          ? moment(filter.startDate).format("YYYY-MM-DD")
+          : "",
+        end_date: filter.endDate
+          ? moment(filter.endDate).format("YYYY-MM-DD")
+          : "",
+      });
 
-        const query = buildQueryString({
-          biro_code: currentMenu?.code ?? filter?.satker,
-          tahun,
-          status,
-          search_key: filter.searchKey,
-          page: page + 1,
-          per_page: rowsPerPage,
-          sort_by: sortBy,
-          sort_dir: sortDir,
-          start_date: filter.startDate
-            ? moment(filter.startDate).format("YYYY-MM-DD")
-            : "",
-          end_date: filter.endDate
-            ? moment(filter.endDate).format("YYYY-MM-DD")
-            : "",
-        });
+      const data = await apiRequest({
+        url: `/archive/list?${query}`,
+        token: accessToken,
+      });
 
+      if (!data?.success) return;
+
+      const rows = data?.data?.data || [];
+      const totalData = Number(data?.data?.total ?? rows.length);
+
+      const normalizeStatus = (value) =>
+        String(value || "")
+          .trim()
+          .toLowerCase()
+          .replace(/[\s_-]+/g, "");
+
+      const selectedStatus = normalizeStatus(filter?.status);
+
+      const filteredRows = !selectedStatus
+        ? rows
+        : rows.filter((item) => {
+            const itemStatus = normalizeStatus(item?.status);
+
+            if (selectedStatus === "diproses") {
+              return ["fix", "diproses"].includes(itemStatus);
+            }
+
+            if (
+              selectedStatus === "diproseslengkap" ||
+              selectedStatus === "approved"
+            ) {
+              return ["approved", "diproseslengkap"].includes(itemStatus);
+            }
+
+            if (
+              selectedStatus === "butuhperbaikan" ||
+              selectedStatus === "perludiperbaiki"
+            ) {
+              return ["fix", "butuhperbaikan", "perludiperbaiki"].includes(
+                itemStatus,
+              );
+            }
+
+            return itemStatus === selectedStatus;
+          });
+
+      setDataTable(filteredRows);
+
+      setTotalPages(Math.max(1, Math.ceil(totalData / rowsPerPage)));
+    } catch (error) {
+      console.error("Gagal mengambil data SPP:", error);
+    }
+  }, [
+    location.pathname,
+    filter,
+    currentMenu,
+    page,
+    rowsPerPage,
+    sortBy,
+    sortDir,
+    accessToken,
+  ]);
+
+  const fetchType = useCallback(async (id) => {
+    try {
+      if (id) {
         const data = await apiRequest({
-          url: `/archive/list?${query}`,
-          token: accessToken,
+          url: `/pa/spp/type?id=` + id,
         });
 
-        if (!data?.success) return;
+        const verif = await apiRequest({
+          url: `/pa/spp/type?id=verifikasi`,
+        });
 
-        const rows = data?.data?.data || [];
-        const totalData = Number(data?.data?.total ?? rows.length);
-
-        const normalizeStatus = (value) =>
-          String(value || "")
-            .trim()
-            .toLowerCase()
-            .replace(/[\s_-]+/g, "");
-
-        const selectedStatus = normalizeStatus(filter?.status);
-
-        const filteredRows = !selectedStatus
-          ? rows
-          : rows.filter((item) => {
-              const itemStatus = normalizeStatus(item?.status);
-
-              if (selectedStatus === "diproses") {
-                return ["fix", "diproses"].includes(itemStatus);
-              }
-
-              if (
-                selectedStatus === "diproseslengkap" ||
-                selectedStatus === "approved"
-              ) {
-                return ["approved", "diproseslengkap"].includes(itemStatus);
-              }
-
-              if (
-                selectedStatus === "butuhperbaikan" ||
-                selectedStatus === "perludiperbaiki"
-              ) {
-                return [
-                  "fix",
-                  "butuhperbaikan",
-                  "perludiperbaiki",
-                ].includes(itemStatus);
-              }
-
-              return itemStatus === selectedStatus;
-            });
-
-        setDataTable(filteredRows);
-
-        setTotalPages(
-          Math.max(1, Math.ceil(totalData / rowsPerPage))
-        );
-      } catch (error) {
-        console.error("Gagal mengambil data SPP:", error);
-      }
-    };
-
-
-    const fetchType = useCallback(async (id) => {
-      try {
-        if (id) {
-          const data = await apiRequest({
-            url: `/pa/spp/type?id=` + id,
-          });
-
-          const verif = await apiRequest({
-            url: `/pa/spp/type?id=verifikasi`,
-          });
-
-          if (data.success) {
-            setQuestions(data.data[0].questions);
-            setVerifications(verif.data[0].questions);
-          }
-        } else {
-          const data = await apiRequest({
-            url: `/pa/spp/type?id=`,
-          });
-
-          if (data.success) {
-            const filteredResult = data.data.filter(
-              (item) => item.type_id !== "verifikasi",
-            );
-
-            setTypes(filteredResult);
-          }
+        if (data.success) {
+          setQuestions(data.data[0].questions);
+          setVerifications(verif.data[0].questions);
         }
-      } catch (error) {
-        console.error(error);
-      }
-    }, []);
+      } else {
+        const data = await apiRequest({
+          url: `/pa/spp/type?id=`,
+        });
 
+        if (data.success) {
+          const filteredResult = data.data.filter(
+            (item) => item.type_id !== "verifikasi",
+          );
+
+          setTypes(filteredResult);
+        }
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  }, []);
 
   const fetchCategories = async (id) => {
     try {
@@ -388,56 +373,261 @@ export function useSatkerLogic() {
     }
   };
 
-const submitData = async (formDataToSubmit) => {
-const payload = new FormData();
+  const submitDataV2 = async (formDataToSubmit) => {
+    let toastId;
+    let uploadId;
+    let saveStarted = false;
+    let baseUrl;
+    let token;
 
-try {
-  let CryptoJS = require("crypto-js");
+    try {
+      const kodeBiro =
+        currentMenu?.code ||
+        formDataToSubmit?.kode_biro ||
+        "";
 
-  let encryptedLink = CryptoJS.AES.encrypt(
-    formDataToSubmit.link || "",
-    ENCRYPTION_KEY,
-  ).toString();
+      const noSPP =
+        formDataToSubmit?.no_spp ||
+        formDataToSubmit?.nospp ||
+        "";
 
-const finalJmlHal = Number(formDataToSubmit.jml_hal) || 0;
+      const jenisSPP =
+        formDataToSubmit?.type_id ||
+        formDataToSubmit?.type ||
+        formDataToSubmit?.jenis_spp ||
+        "";
 
-const kodeBiro =
-  currentMenu?.code || formDataToSubmit?.kode_biro || "";
+      const tahun = formDataToSubmit?.tahun || "";
 
-const noSPP =
-  formDataToSubmit?.no_spp || formDataToSubmit?.nospp || "";
+      if (!kodeBiro || !noSPP || !jenisSPP || !tahun) {
+        toast.error(
+          "Kode biro, No. SPP, Jenis SPP, dan Tahun wajib diisi.",
+        );
+        return;
+      }
 
-const jenisSPP =
-  formDataToSubmit?.type_id ||
-  formDataToSubmit?.type ||
-  formDataToSubmit?.jenis_spp ||
-  "";
+      baseUrl =
+        import.meta.env.REACT_APP_API_BASE_URL ||
+        import.meta.env.VITE_API_BASE_URL;
 
-const tahun = formDataToSubmit?.tahun || "";
+      token = JSON.parse(
+        sessionStorage.getItem("auth") || "null",
+      )?.accessToken;
 
-// Validasi field wajib
-if (!kodeBiro || !noSPP || !jenisSPP || !tahun) {
-  console.error("Data pengajuan tidak lengkap:", {
-    kode_biro: kodeBiro,
-    no_spp: noSPP,
-    jenis_spp: jenisSPP,
-    tahun,
-    currentMenu,
-    formDataToSubmit,
-  });
+      if (!baseUrl) {
+        throw new Error("Alamat API belum dikonfigurasi.");
+      }
 
-  toast.error("Kode biro, No. SPP, Jenis SPP, dan Tahun wajib diisi.");
-  return;
-}
+      if (!token) {
+        throw new Error(
+          "Sesi login sudah berakhir. Silakan login ulang.",
+        );
+      }
+
+      const file =
+        formDataToSubmit?.dokumen instanceof File
+          ? formDataToSubmit.dokumen
+          : formDataToSubmit?.dokumen?.[0];
+
+      if (file && !(file instanceof File)) {
+        throw new Error("Dokumen yang dipilih tidak valid.");
+      }
+
+      // Siapkan metadata sebelum mulai mengunggah file.
+      const payload = new FormData();
+
+      payload.append("kode_biro", String(kodeBiro));
+      payload.append("no_spp", String(noSPP));
+      payload.append("jenis_spp", String(jenisSPP));
+
+      payload.append(
+        "employee_status",
+        formDataToSubmit?.status_pegawai ?? "",
+      );
+
+      for (
+        const category of
+        formDataToSubmit?.kategori_penerima || []
+      ) {
+        payload.append("category[]", category);
+      }
+
+      payload.append("tahun", String(tahun));
+
+      payload.append(
+        "link",
+        CryptoJS.AES.encrypt(
+          formDataToSubmit.link || "",
+          ENCRYPTION_KEY,
+        ).toString(),
+      );
+
+      payload.append(
+        "jml_hal",
+        String(Number(formDataToSubmit.jml_hal) || 0),
+      );
+
+      payload.append(
+        "feedback",
+        formDataToSubmit?.catatan ??
+          formDataToSubmit?.feedback ??
+          "",
+      );
+
+      if (!isPengajuanPath(location.pathname)) {
+        payload.append("status", "arsip");
+      }
+
+      const uploadedBy =
+        formDataToSubmit?.uploaded_by ||
+        userData?.name ||
+        "";
+
+      if (uploadedBy) {
+        payload.append("uploaded_by", uploadedBy);
+      }
+
+      toastId = toast.info(
+        file ? "Menyiapkan upload..." : "Menyimpan arsip...",
+        {
+          progress: 0,
+          autoClose: false,
+          closeButton: false,
+          isLoading: true,
+        },
+      );
+
+      if (file) {
+        let displayedProgress = 0;
+
+        uploadId = await uploadArchiveFile({
+          baseUrl,
+          token,
+          file,
+          onProgress: (percent, label) => {
+            displayedProgress = Math.max(
+              displayedProgress,
+              Math.floor(percent),
+            );
+
+            toast.update(toastId, {
+              render: `${label} (${displayedProgress}%)`,
+              progress: displayedProgress / 100,
+            });
+          },
+        });
+
+        // Request simpan cukup membawa ID file yang sudah diunggah.
+        payload.append("upload_id", uploadId);
+      }
+
+      saveStarted = true;
+
+      const result = await archiveRequest({
+        baseUrl,
+        token,
+        path: "/archive/create",
+        body: payload,
+
+        // Upload ID yang sudah sukses akan mengembalikan hasil tersimpan.
+        retry: Boolean(uploadId),
+      });
+
+      toast.update(toastId, {
+        render: "Arsip berhasil disimpan!",
+        type: "success",
+        progress: 1,
+        isLoading: false,
+        autoClose: 3000,
+      });
+
+      // Mengikuti bentuk hasil fungsi lama:
+      // upload file mengembalikan string JSON.
+      return file ? JSON.stringify(result) : result;
+    } catch (error) {
+      const definiteRejection = [
+        400, 403, 413, 415, 422,
+      ].includes(error.status);
+
+      if (
+        uploadId &&
+        (!saveStarted || definiteRejection)
+      ) {
+        try {
+          await archiveRequest({
+            baseUrl,
+            token,
+            path: `/archive/uploads/${uploadId}/cancel`,
+            body: {},
+          });
+        } catch {
+          // Sesi tersisa mengikuti pembersihan upload kedaluwarsa.
+        }
+      }
+
+      const message =
+        error.message || "Gagal mengunggah data.";
+
+      if (toastId !== undefined) {
+        toast.update(toastId, {
+          render: message,
+          type: "error",
+          isLoading: false,
+          autoClose: 5000,
+        });
+      } else {
+        toast.error(message);
+      }
+
+      console.error("Pengajuan arsip gagal:", message);
+
+      throw error;
+    }
+  };
+
+  const submitData = async (formDataToSubmit) => {
+    const payload = new FormData();
+
+    try {
+      let encryptedLink = CryptoJS.AES.encrypt(
+        formDataToSubmit.link || "",
+        ENCRYPTION_KEY,
+      ).toString();
+
+      const finalJmlHal = Number(formDataToSubmit.jml_hal) || 0;
+
+      const kodeBiro = currentMenu?.code || formDataToSubmit?.kode_biro || "";
+
+      const noSPP = formDataToSubmit?.no_spp || formDataToSubmit?.nospp || "";
+
+      const jenisSPP =
+        formDataToSubmit?.type_id ||
+        formDataToSubmit?.type ||
+        formDataToSubmit?.jenis_spp ||
+        "";
+
+      const tahun = formDataToSubmit?.tahun || "";
+
+      // Validasi field wajib
+      if (!kodeBiro || !noSPP || !jenisSPP || !tahun) {
+        console.error("Data pengajuan tidak lengkap:", {
+          kode_biro: kodeBiro,
+          no_spp: noSPP,
+          jenis_spp: jenisSPP,
+          tahun,
+          currentMenu,
+          formDataToSubmit,
+        });
+
+        toast.error("Kode biro, No. SPP, Jenis SPP, dan Tahun wajib diisi.");
+        return;
+      }
 
       // Field wajib
       payload.append("kode_biro", String(kodeBiro));
       payload.append("no_spp", String(noSPP));
       payload.append("jenis_spp", String(jenisSPP));
-      payload.append(
-        "employee_status",
-        formDataToSubmit?.status_pegawai ?? ""
-      );
+      payload.append("employee_status", formDataToSubmit?.status_pegawai ?? "");
 
       // Kategori penerima
       if (
@@ -456,17 +646,14 @@ if (!kodeBiro || !noSPP || !jenisSPP || !tahun) {
 
       payload.append(
         "feedback",
-        formDataToSubmit?.catatan ?? formDataToSubmit?.feedback ?? ""
+        formDataToSubmit?.catatan ?? formDataToSubmit?.feedback ?? "",
       );
 
       if (!isPengajuanPath(location.pathname)) {
         payload.append("status", "arsip");
       }
 
-      const uploadedBy =
-        formDataToSubmit?.uploaded_by ||
-        userData?.name ||
-        "";
+      const uploadedBy = formDataToSubmit?.uploaded_by || userData?.name || "";
 
       if (uploadedBy) {
         payload.append("uploaded_by", uploadedBy);
@@ -701,6 +888,334 @@ if (!kodeBiro || !noSPP || !jenisSPP || !tahun) {
     }
   };
 
+  const editDataV2 = async (formDataToEdit) => {
+    let toastId;
+    let baseUrl;
+    let token;
+    let saveStarted = false;
+
+    const stagedIds = [];
+
+    try {
+      const archiveId = formDataToEdit?.id;
+
+      if (!archiveId) {
+        throw new Error("ID arsip tidak tersedia.");
+      }
+
+      baseUrl =
+        import.meta.env.REACT_APP_API_BASE_URL ||
+        import.meta.env.VITE_API_BASE_URL;
+
+      token = JSON.parse(
+        sessionStorage.getItem("auth") || "null",
+      )?.accessToken;
+
+      if (!baseUrl) {
+        throw new Error("Alamat API belum dikonfigurasi.");
+      }
+
+      if (!token) {
+        throw new Error(
+          "Sesi login sudah berakhir. Silakan login ulang.",
+        );
+      }
+
+      const pickFile = (value, label) => {
+        if (value instanceof File) {
+          return value;
+        }
+
+        if (
+          Array.isArray(value) ||
+          (
+            typeof FileList !== "undefined" &&
+            value instanceof FileList
+          )
+        ) {
+          const files = Array.from(value).filter(
+            (item) => item instanceof File,
+          );
+
+          if (files.length > 1) {
+            throw new Error(label + ": pilih satu file.");
+          }
+
+          return files[0] || null;
+        }
+
+        // Metadata atau URL dokumen lama bukan file upload baru.
+        return null;
+      };
+
+      const uploads = [
+        {
+          label: "Dokumen SPP",
+          idField: "upload_id",
+          file:
+            pickFile(formDataToEdit.dokumen, "Dokumen SPP") ||
+            pickFile(formDataToEdit.document, "Dokumen SPP"),
+        },
+        {
+          label: "Dokumen SPM",
+          idField: "upload_id_spm",
+          file: pickFile(
+            formDataToEdit.dokumen_spm,
+            "Dokumen SPM",
+          ),
+        },
+        {
+          label: "Dokumen SP2D",
+          idField: "upload_id_sp2d",
+          file: pickFile(
+            formDataToEdit.dokumen_sp2d,
+            "Dokumen SP2D",
+          ),
+        },
+      ].filter((item) => item.file);
+
+      // Validasi semua pilihan sebelum mulai mengirim file.
+      for (const { file, label } of uploads) {
+        if (file.size < 1) {
+          throw new Error(label + ": file kosong.");
+        }
+
+        if (file.size > 1536 * 1024 * 1024) {
+          throw new Error(
+            label + ": ukuran maksimal 1536 MiB.",
+          );
+        }
+
+        if (!/\.(pdf|zip|rar)$/i.test(file.name)) {
+          throw new Error(
+            label + ": format harus PDF, ZIP, atau RAR.",
+          );
+        }
+      }
+
+      const payload = new FormData();
+
+      const append = (name, value) => {
+        if (value !== undefined && value !== null) {
+          payload.append(name, String(value));
+        }
+      };
+
+      append(
+        "kode_biro",
+        currentMenu?.code ?? formDataToEdit.kode_biro,
+      );
+
+      append("no_spp", formDataToEdit.no_spp);
+
+      append(
+        "feedback",
+        formDataToEdit.catatan ??
+          formDataToEdit.feedback ??
+          "",
+      );
+
+      append("status", formDataToEdit.status);
+
+      if (formDataToEdit.kelengkapan !== undefined) {
+        append(
+          "questions",
+          JSON.stringify(formDataToEdit.kelengkapan),
+        );
+      }
+
+      if (formDataToEdit.verifikasi !== undefined) {
+        append(
+          "verifications",
+          JSON.stringify(formDataToEdit.verifikasi),
+        );
+      }
+
+      const jenisSPP =
+        (
+          /[A-Z]/.test(formDataToEdit.type || "")
+            ? formDataToEdit.type_id
+            : formDataToEdit.type
+        ) ||
+        formDataToEdit.type_id ||
+        formDataToEdit.jenis_spp;
+
+      append("jenis_spp", jenisSPP);
+
+      append(
+        "employee_status",
+        formDataToEdit.status_pegawai ?? "",
+      );
+
+      for (
+        const category of
+        formDataToEdit.kategori_penerima || []
+      ) {
+        append("category[]", category);
+      }
+
+      append("tahun", formDataToEdit.tahun);
+
+      if (
+        formDataToEdit.link !== null &&
+        formDataToEdit.link !== undefined
+      ) {
+        append(
+          "link",
+          CryptoJS.AES.encrypt(
+            formDataToEdit.link || "",
+            ENCRYPTION_KEY,
+          ).toString(),
+        );
+      }
+
+      append(
+        "jml_hal",
+        Number(formDataToEdit.jml_hal) || 0,
+      );
+
+      append(
+        "is_edit",
+        variantModal === "Edit" ? "true" : "false",
+      );
+
+      toastId = toast.info(
+        uploads.length
+          ? "Menyiapkan upload perubahan..."
+          : "Menyimpan perubahan...",
+        {
+          progress: 0,
+          autoClose: false,
+          closeButton: false,
+          isLoading: true,
+        },
+      );
+
+      const totalBytes = uploads.reduce(
+        (total, item) => total + item.file.size,
+        0,
+      );
+
+      let uploadedBytes = 0;
+      let displayedProgress = 0;
+
+      // Kirim dokumen yang berubah secara berurutan.
+      for (const item of uploads) {
+        const uploadId = await uploadArchiveFile({
+          baseUrl,
+          token,
+          file: item.file,
+
+          onProgress: (percent, label) => {
+            const overall =
+              (
+                90 *
+                (
+                  uploadedBytes +
+                  item.file.size * (percent / 95)
+                )
+              ) / totalBytes;
+
+            displayedProgress = Math.max(
+              displayedProgress,
+              Math.min(90, Math.floor(overall)),
+            );
+
+            toast.update(toastId, {
+              render:
+                item.label +
+                ": " +
+                label +
+                " (" +
+                displayedProgress +
+                "%)",
+              progress: displayedProgress / 100,
+            });
+          },
+        });
+
+        stagedIds.push(uploadId);
+        payload.append(item.idField, uploadId);
+
+        uploadedBytes += item.file.size;
+      }
+
+      toast.update(toastId, {
+        render: "Memproses perubahan arsip...",
+        progress: 0.95,
+      });
+
+      saveStarted = true;
+
+      const result = await archiveRequest({
+        baseUrl,
+        token,
+        path:
+          "/archive/edit/" +
+          encodeURIComponent(String(archiveId)),
+        body: payload,
+
+        // Retry potongan ditangani helper.
+        // Request perubahan akhir dikirim satu kali.
+        retry: false,
+      });
+
+      toast.update(toastId, {
+        render: "Perubahan arsip berhasil disimpan!",
+        type: "success",
+        progress: 1,
+        isLoading: false,
+        autoClose: 3000,
+      });
+
+      // Pertahankan hasil string untuk upload file seperti XHR lama.
+      return uploads.length
+        ? JSON.stringify(result)
+        : result;
+    } catch (error) {
+      const definiteRejection = [
+        400, 403, 404, 413, 415, 422,
+      ].includes(error.status);
+
+      if (!saveStarted || definiteRejection) {
+        for (const uploadId of stagedIds) {
+          try {
+            await archiveRequest({
+              baseUrl,
+              token,
+              path:
+                "/archive/uploads/" +
+                uploadId +
+                "/cancel",
+              body: {},
+            });
+          } catch {
+            // Sesi tersisa mengikuti cleanup kedaluwarsa.
+          }
+        }
+      }
+
+      const message =
+        error.message ||
+        "Gagal menyimpan perubahan arsip.";
+
+      if (toastId !== undefined) {
+        toast.update(toastId, {
+          render: message,
+          type: "error",
+          isLoading: false,
+          autoClose: 5000,
+        });
+      } else {
+        toast.error(message);
+      }
+
+      console.error("Perubahan arsip gagal:", message);
+
+      throw error;
+    }
+  };
+
   const checklistIsValid = (dataToCheck = formData) => {
     const strictStatuses = ["approved", "sp2d"];
 
@@ -743,10 +1258,8 @@ if (!kodeBiro || !noSPP || !jenisSPP || !tahun) {
   };
 
   // HANYA UNTUK MODAL ADD/EDIT
-const handleSubmit = async (e) => {
-  e.preventDefault();
-
-  console.log("HANDLE SUBMIT TERPANGGIL");
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
     let isAnyFile = formData?.dokumen || formData?.document;
     try {
@@ -755,15 +1268,15 @@ const handleSubmit = async (e) => {
         isAnyFile &&
         isPengajuanPath(location.pathname)
       ) {
-      if (
-        !formData?.no_spp ||
-        !formData.tahun ||
-        !(formData.type_id || formData.type) ||
-        !formData.dokumen
-      ) {
-        toast.error("Mohon lengkapi semua field yang diperlukan.");
-        return;
-      }
+        if (
+          !formData?.no_spp ||
+          !formData.tahun ||
+          !(formData.type_id || formData.type) ||
+          !formData.dokumen
+        ) {
+          toast.error("Mohon lengkapi semua field yang diperlukan.");
+          return;
+        }
       } else if (
         variantModal === "Add" &&
         isAnyFile &&
@@ -778,25 +1291,27 @@ const handleSubmit = async (e) => {
           toast.error("Mohon lengkapi semua field yang diperlukan.");
           return;
         }
+      } else if (variantModal === "Edit") {
+        const noSPP = String(formData?.no_spp ?? formData?.nospp ?? "").trim();
+        const tahun = String(formData?.tahun ?? "").trim();
+        const jenisSPP =
+          formData?.type_id || formData?.type || formData?.jenis_spp;
 
-        } else if (variantModal === "Edit") {
-          const noSPP = String(formData?.no_spp ?? formData?.nospp ?? "").trim();
-          const tahun = String(formData?.tahun ?? "").trim();
-          const jenisSPP = formData?.type_id || formData?.type || formData?.jenis_spp;
+        if (!noSPP || !tahun || !String(jenisSPP ?? "").trim()) {
+          console.log("Validasi Edit SPP:", {
+            no_spp: noSPP,
+            tahun,
+            type: formData?.type,
+            type_id: formData?.type_id,
+            jenis_spp: formData?.jenis_spp,
+          });
 
           if (!noSPP || !tahun || !String(jenisSPP ?? "").trim()) {
-            console.log("Validasi Edit SPP:", {
-              no_spp: noSPP,
-              tahun,
-              type: formData?.type,
-              type_id: formData?.type_id,
-              jenis_spp: formData?.jenis_spp,
-            });
-
             toast.error("No. SPP, Tahun, dan Jenis SPP wajib diisi.");
             return;
           }
         }
+      }
 
       const typeName =
         (types || [])
@@ -817,7 +1332,6 @@ const handleSubmit = async (e) => {
 
       if (isAnyFile && formData.dokumen) {
         const file = formData.dokumen;
-        // console.log(file)
         const acceptedExtension = getAcceptedFileType()
           .replace(/\s+/g, "")
           .split(",");
@@ -834,17 +1348,17 @@ const handleSubmit = async (e) => {
           return;
         }
 
-        const isArchive =
-          fileName.endsWith(".zip") || fileName.endsWith(".rar");
-        const sizeInBytes = file[0].size;
-        const sizeInMB = sizeInBytes / (1024 * 1024);
+        // const isArchive =
+        //   fileName.endsWith(".zip") || fileName.endsWith(".rar");
+        // const sizeInBytes = file[0].size;
+        // const sizeInMB = sizeInBytes / (1024 * 1024);
 
-        if (isArchive && sizeInMB < 50) {
-          toast.error(
-            "Jika ukuran file di bawah 50MB, mohon unggah langsung dalam format PDF (jangan di-ZIP/RAR). Bisa gunakan fitur Gabungkan PDF dibawah tombol tambah pengajuan",
-          );
-          return;
-        }
+        // if (isArchive && sizeInMB < 50) {
+        //   toast.error(
+        //     "Jika ukuran file di bawah 50MB, mohon unggah langsung dalam format PDF (jangan di-ZIP/RAR). Bisa gunakan fitur Gabungkan PDF dibawah tombol tambah pengajuan",
+        //   );
+        //   return;
+        // }
 
         const maxSize =
           formData.type_id === "ptup" ||
@@ -865,9 +1379,9 @@ const handleSubmit = async (e) => {
       }
 
       if (variantModal === "Add") {
-        await submitData(formData);
+        await submitDataV2(formData);
       } else {
-        await editData(formData);
+        await editDataV2(formData);
       }
 
       toast.success("Data berhasil disimpan!");
@@ -889,7 +1403,6 @@ const handleSubmit = async (e) => {
       });
       await fetchTable();
     } catch (err) {
-      console.log(err);
       toast.error("Gagal menyimpan data. Silakan coba lagi. " + err);
     }
   };
