@@ -27,6 +27,8 @@ import {
   Award,
   CirclePercent,
   ChartCandlestick,
+  Bell,
+  ClipboardList,
 } from "lucide-react";
 
 export const menuItems = [
@@ -35,6 +37,7 @@ export const menuItems = [
     path: "/dashboard-utama",
     icon: <LayoutDashboard strokeWidth={3} />,
   },
+
   {
     name: "PTUK",
     path: "/ptuk/dashboard",
@@ -63,6 +66,7 @@ export const menuItems = [
     ],
     icon: <Layers strokeWidth={3} />,
   },
+
   {
     name: "Pelaksanaan Anggaran",
     path: "/pelaksanaan-anggaran",
@@ -91,45 +95,55 @@ export const menuItems = [
     ],
     icon: <HandCoins strokeWidth={3} />,
   },
+
   {
     name: "Monitoring",
     path: "/monitoring",
     icon: <MonitorDot strokeWidth={1.5} />,
   },
+
   {
     name: "E-SPP",
     path: "/satuan-kerja",
     icon: <FolderCheck strokeWidth={1.5} />,
   },
+
   {
     name: "E-Arsip",
     path: "/e-arsip",
     icon: <Archive strokeWidth={1.5} />,
   },
+
   {
     name: "Proyeksi RPD",
     path: "/proyeksi-rpd",
     icon: <ChartCandlestick strokeWidth={1.5} />,
   },
+
   {
     name: "IKPA",
     path: "/report/ikpa",
     icon: <Award strokeWidth={1.5} />,
   },
+
   {
     name: "Realisasi",
     path: "/report/realisasi",
     icon: <CirclePercent strokeWidth={1.5} />,
   },
+
   {
     name: "Kalender",
     path: "/kalender",
     icon: <Calendar strokeWidth={1.5} />,
   },
+<<<<<<< HEAD
+
+=======
+>>>>>>> origin/chunk-upload
   {
     name: "Barang Milik Negara",
     adminOnly: true,
-    // path: "/dashboard/barang-milik-negara",
     path: "/barang-milik-negara",
     children: [
       {
@@ -150,6 +164,7 @@ export const menuItems = [
     ],
     icon: <Package strokeWidth={3} />,
   },
+
   {
     name: "Akuntansi Pelaporan",
     adminOnly: true,
@@ -157,6 +172,7 @@ export const menuItems = [
     children: [],
     icon: <FileChartColumn strokeWidth={3} />,
   },
+
   {
     name: "Tata Usaha",
     adminOnly: true,
@@ -164,19 +180,29 @@ export const menuItems = [
     children: [],
     icon: <BookUser strokeWidth={3} />,
   },
+
   {
     name: "Struktur Organisasi",
     path: "/dashboard/struktur-organisasi",
     icon: <Network strokeWidth={3} />,
   },
+
   {
     name: "Helpdesk",
     path: "/dashboard/helpdesk",
     icon: <MessageSquare strokeWidth={3} />,
   },
+<<<<<<< HEAD
+
+  // ==========================================
+  // MANAJEMEN - KHUSUS ADMIN
+  // ==========================================
+=======
+>>>>>>> origin/chunk-upload
   {
     name: "Manajemen",
     icon: <Settings strokeWidth={1.5} />,
+    adminOnly: true,
     children: [
       {
         name: "Akun Pengguna",
@@ -198,7 +224,26 @@ export const menuItems = [
         path: "/dashboard-management",
         icon: <GaugeCircle strokeWidth={3} />,
       },
+      {
+        name: "Notifikasi Bot",
+        icon: <Bell strokeWidth={1.5} />,
+        children: [
+          {
+            name: "Pemantauan Notifikasi",
+            path: "/notifikasi-bot/pemantauan",
+            icon: <MonitorDot strokeWidth={1.5} />,
+          },
+          {
+            name: "Pengaturan Notifikasi",
+            path: "/notifikasi-bot/pengaturan",
+            icon: <ClipboardList strokeWidth={1.5} />,
+          },
+        ],
+      },
     ],
-    adminOnly: true,
   },
+<<<<<<< HEAD
 ];
+=======
+];
+>>>>>>> origin/chunk-upload
