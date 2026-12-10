@@ -40,6 +40,7 @@ function responseError(result, status) {
 
   const error = new Error(message);
   error.status = status;
+  error.result = result;
 
   return error;
 }
