@@ -1,6 +1,4 @@
 import React from "react";
-
-// *teks* = tebal, @628xxxx = mention PIC
 const FORMAT_REGEX = /(\*[^*\n]+\*|@\d{6,})/g;
 const MENTION_SPLIT_REGEX = /(@\d{6,})/g;
 const MENTION_REGEX = /^@\d{6,}$/;
@@ -17,7 +15,6 @@ function Mention({ children }) {
   );
 }
 
-// Isi di dalam *...* tetap bisa memuat mention, mis. *@6281234567*
 const renderBoldContent = (text) =>
   text.split(MENTION_SPLIT_REGEX).map((part, index) => {
     if (!part) return null;
@@ -46,7 +43,6 @@ export const formatMessage = (message) => {
         {parts.map((part, partIndex) => {
           if (!part) return null;
 
-          // Format bold WhatsApp: *teks*
           if (part.length > 2 && part.startsWith("*") && part.endsWith("*")) {
             return (
               <strong key={partIndex}>
@@ -55,7 +51,6 @@ export const formatMessage = (message) => {
             );
           }
 
-          // Format mention PIC: @628xxxx
           if (MENTION_REGEX.test(part)) {
             return <Mention key={partIndex}>{part}</Mention>;
           }

@@ -124,21 +124,31 @@ const getStatusConfig = (status) => {
 // =====================================================
 // KOMPONEN KECIL
 // =====================================================
-const DetailItem = ({ icon: Icon, label, value }) => (
-  <div className="flex items-start gap-3">
-    <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center text-slate-500 dark:text-slate-400">
+const DetailItem = ({ icon: Icon, label, value, full = false }) => (
+  <div className={`flex min-w-0 items-start gap-2.5 ${full ? "sm:col-span-2" : ""}`}>
+    <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center text-slate-400 dark:text-slate-500">
       <Icon size={15} strokeWidth={1.8} />
     </div>
 
     <div className="min-w-0 flex-1">
-      <p className="text-[10px] font-medium leading-4 text-slate-400 dark:text-slate-500">
+      <dt className="text-[10px] font-medium leading-4 text-slate-400 dark:text-slate-500">
         {label}
-      </p>
+      </dt>
 
-      <p className="mt-0.5 break-words text-xs font-semibold leading-5 text-slate-700 dark:text-slate-200">
+      <dd className="mt-0.5 break-words text-xs font-semibold leading-5 text-slate-700 [overflow-wrap:anywhere] dark:text-slate-200">
         {value}
-      </p>
+      </dd>
     </div>
+  </div>
+);
+
+const SectionTitle = ({ icon: Icon, children }) => (
+  <div className="mb-2 flex items-center gap-2">
+    <Icon size={14} strokeWidth={1.8} className="text-slate-400 dark:text-slate-500" />
+
+    <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+      {children}
+    </h3>
   </div>
 );
 
@@ -149,7 +159,6 @@ const NotificationDetail = ({ open, onClose, notification }) => {
   const closeButtonRef = useRef(null);
   const visible = Boolean(open && notification);
 
-  // Tutup dengan tombol Escape.
   useEffect(() => {
     if (!visible) return undefined;
 
@@ -162,14 +171,12 @@ const NotificationDetail = ({ open, onClose, notification }) => {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [visible, onClose]);
 
-  // Pindahkan fokus ke dalam modal saat dibuka.
   useEffect(() => {
     if (!visible) return;
 
     closeButtonRef.current?.focus();
   }, [visible]);
 
-  // Jangan tambah hook baru di bawah baris ini.
   if (!visible) return null;
 
   const status = getStatusConfig(notification.status);
@@ -195,13 +202,13 @@ const NotificationDetail = ({ open, onClose, notification }) => {
   const showReason = (isFailed || isSkipped) && detail.error !== "-";
 
   const detailItems = [
+    { icon: FileText, label: "Nomor SPP", value: detail.sppNumber },
+    { icon: Send, label: "Jenis Event", value: detail.event },
     { icon: CalendarDays, label: "Waktu Dibuat", value: detail.date },
+    { icon: Building2, label: "Kode Biro", value: detail.biroCode },
+    { icon: Building2, label: "Satuan Kerja", value: detail.satker, full: true },
     { icon: Users, label: "Grup Tujuan", value: detail.group },
     { icon: Hash, label: "ID Grup WhatsApp", value: detail.groupId },
-    { icon: Building2, label: "Kode Biro", value: detail.biroCode },
-    { icon: Building2, label: "Satuan Kerja", value: detail.satker },
-    { icon: Send, label: "Jenis Event", value: detail.event },
-    { icon: FileText, label: "Nomor SPP", value: detail.sppNumber },
   ];
 
   return (
@@ -215,7 +222,7 @@ const NotificationDetail = ({ open, onClose, notification }) => {
         role="dialog"
         aria-modal="true"
         aria-labelledby="notification-detail-title"
-        className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+        className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
       >
         {/* HEADER */}
         <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-700">
@@ -229,7 +236,7 @@ const NotificationDetail = ({ open, onClose, notification }) => {
                 id="notification-detail-title"
                 className="text-sm font-bold text-slate-800 dark:text-white"
               >
-                Detail Notifikasi
+                Detail Pesan
               </h2>
 
               <p className="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">
@@ -249,7 +256,7 @@ const NotificationDetail = ({ open, onClose, notification }) => {
         </div>
 
         {/* BODY */}
-        <div className="scrollbar-thin min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
+        <div className="scrollbar-thin min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
           {/* STATUS PENGIRIMAN */}
           <div
             className={`flex items-center gap-3 rounded-lg border px-3 py-2.5 ${status.background} ${status.border}`}
@@ -271,33 +278,29 @@ const NotificationDetail = ({ open, onClose, notification }) => {
             </div>
           </div>
 
-          {/* INFORMASI NOTIFIKASI */}
-          <div className="space-y-3 px-1 py-1">
-            {detailItems.map((item) => (
-              <DetailItem key={item.label} {...item} />
-            ))}
-          </div>
+          {/* INFORMASI PENGIRIMAN */}
+          <section>
+            <SectionTitle icon={Info}>Informasi Pengiriman</SectionTitle>
 
-          {/* PESAN NOTIFIKASI */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-3">
-              <div className="flex h-5 w-5 shrink-0 items-center justify-center text-slate-500 dark:text-slate-400">
-                <MessageCircle size={15} strokeWidth={1.8} />
-              </div>
+            <dl className="grid grid-cols-1 gap-x-6 gap-y-4 rounded-xl border border-slate-100 p-4 sm:grid-cols-2 dark:border-slate-800">
+              {detailItems.map((item) => (
+                <DetailItem key={item.label} {...item} />
+              ))}
+            </dl>
+          </section>
 
-              <p className="text-[10px] font-medium text-slate-400 dark:text-slate-500">
-                Pesan Notifikasi
-              </p>
-            </div>
+          {/* ISI PESAN */}
+          <section>
+            <SectionTitle icon={MessageCircle}>Isi Pesan</SectionTitle>
 
-            <div className="ml-8 rounded-lg bg-slate-100 px-3 py-3 dark:bg-slate-800">
-              <div className="break-words whitespace-pre-wrap text-[11px] leading-[1.8] text-slate-600 dark:text-slate-300">
+            <div className="rounded-xl bg-slate-100 p-3 dark:bg-slate-800">
+              <div className="max-h-64 overflow-y-auto break-words whitespace-pre-wrap text-[11px] leading-[1.8] text-slate-700 [overflow-wrap:anywhere] dark:text-slate-300">
                 {detail.message !== "-"
                   ? formatMessage(detail.message)
                   : "Isi pesan notifikasi tidak tersedia."}
               </div>
             </div>
-          </div>
+          </section>
 
           {/* ALASAN GAGAL / DILEWATI */}
           {showReason && (

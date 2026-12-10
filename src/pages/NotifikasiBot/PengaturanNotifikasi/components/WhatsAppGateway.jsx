@@ -178,7 +178,7 @@ export default function WhatsAppGateway({
 
   const startItem =
     filteredGroups.length > 0 ? (safePage - 1) * ITEMS_PER_PAGE + 1 : 0;
-
+    
   const endItem = Math.min(safePage * ITEMS_PER_PAGE, filteredGroups.length);
 
   useEffect(() => {
@@ -207,7 +207,6 @@ export default function WhatsAppGateway({
       await onLogout();
       setConfirmOpen(false);
     } catch (err) {
-      // Pesan error ditampilkan di dalam dialog.
       setLogoutError(err?.message || "Gagal logout akun WhatsApp.");
     } finally {
       setLoggingOut(false);

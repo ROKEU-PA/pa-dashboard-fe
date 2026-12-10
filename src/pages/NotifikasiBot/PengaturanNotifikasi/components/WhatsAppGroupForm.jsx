@@ -95,7 +95,6 @@ const WhatsAppGroupForm = ({
   onClose,
   onSubmit,
   initialData = null,
-  // Daftar grup dari GET /whatsapp/groups, bentuk: [{ id, name }]
   waGroups = [],
   waGroupsLoading = false,
 }) => {
@@ -110,8 +109,6 @@ const WhatsAppGroupForm = ({
 
   const isEditing = Boolean(initialData);
 
-  // Pastikan initialData berasal dari state di parent
-  // (bukan objek baru di setiap render), supaya form tidak ter-reset.
   useEffect(() => {
     if (!open) return;
 
@@ -136,8 +133,6 @@ const WhatsAppGroupForm = ({
       }))
       .filter((group) => group.id);
 
-    // Saat edit, grup tersimpan bisa saja sudah tidak ada di akun WA.
-    // Tetap tampilkan agar nilainya tidak hilang dari dropdown.
     const currentId = formData.waGroupId.trim();
 
     if (currentId && !options.some((option) => option.id === currentId)) {
@@ -151,7 +146,6 @@ const WhatsAppGroupForm = ({
     return options;
   }, [waGroups, formData.waGroupId, formData.groupName]);
 
-  // Gateway belum siap atau tidak ada grup: pakai input manual sebagai cadangan.
   const useManualGroupId =
     !waGroupsLoading &&
     (!Array.isArray(waGroups) || waGroups.length === 0);
@@ -180,7 +174,6 @@ const WhatsAppGroupForm = ({
     setSubmitError("");
   };
 
-  // Pilih grup dari dropdown: Group ID dan nama grup terisi otomatis.
   const handleSelectWaGroup = (value) => {
     const selected = waGroupOptions.find((option) => option.id === value);
 
@@ -266,15 +259,6 @@ const WhatsAppGroupForm = ({
       ),
     }));
   };
-
-  // ==========================================
-  // VALIDASI
-  // (aturan antar-grup ditangani oleh hook saat submit)
-  //
-  // Mengembalikan daftar nomor PIC final jika valid, atau null jika ada
-  // error. Nomor yang sudah diketik tapi belum diklik "Tambah" ikut
-  // dihitung, jadi tidak ada nomor yang hilang saat disimpan.
-  // ==========================================
 
   const validate = () => {
     const nextErrors = {};
@@ -370,7 +354,6 @@ const WhatsAppGroupForm = ({
     setSubmitError("");
 
     try {
-      // Sesuai API: biro_code (angka) + pic_phone_numbers (array datar)
       await onSubmit({
         group_name: formData.groupName.trim(),
         wa_group_id: formData.waGroupId.trim(),

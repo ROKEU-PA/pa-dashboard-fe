@@ -7,8 +7,6 @@ import {
 
 import { apiRequest } from "@/services/APIHelper";
 
-// Path mengikuti pola halaman lain (mis. "/archive/list"):
-// prefix "/api" sudah ada di REACT_APP_API_BASE_URL.
 const GROUP_ENDPOINT = "/notification-groups";
 const SETTINGS_ENDPOINT = "/notification-settings";
 
@@ -20,13 +18,6 @@ const EVENT_TYPES = [
 
 const PHONE_REGEX = /^62\d{8,15}$/;
 const ENFORCE_UNIQUE_WA_GROUP_ID = false;
-
-// ==========================================
-// REQUEST
-// apiRequest sudah meng-stringify body, memberi header JSON, dan
-// menambahkan token. Jadi body cukup dikirim sebagai objek biasa.
-// Status non-2xx dilempar sebagai Error oleh apiRequest.
-// ==========================================
 
 const request = async (url, { method = "GET", body } = {}) => {
   const res = await apiRequest({
@@ -88,7 +79,6 @@ const LIST_KEYS = [
   "events",
 ];
 
-// Respons apiRequest berupa isi JSON, bukan objek axios.
 const extractArray = (res) => {
   if (Array.isArray(res)) return res;
 
@@ -131,7 +121,6 @@ const normalizeEvent = (event) => ({
   _id: getEventId(event),
   event_type: event?.event_type ?? "",
   is_enabled: toBool(event?.is_enabled),
-  message_template: event?.message_template ?? "",
 });
 
 const mergeWithEventTypes = (list) =>
@@ -143,7 +132,6 @@ const mergeWithEventTypes = (list) =>
         _id: null,
         event_type: type,
         is_enabled: false,
-        message_template: "",
       }
     );
   });
@@ -356,7 +344,6 @@ const useNotificationSettings = () => {
         }
       }
 
-      // Satu biro hanya satu grup aktif
       if (toBool(formData?.is_active)) {
         assertNoActiveBiroConflict(biroCode, currentGroupId);
       }
@@ -581,60 +568,6 @@ const useNotificationSettings = () => {
   );
 
   // ==========================================
-  // UPDATE MESSAGE TEMPLATE
-  // ==========================================
-
-  const updateEventTemplate = useCallback(
-    async (event, messageTemplate) => {
-      if (!EVENT_TYPES.includes(event?.event_type)) {
-        throw new Error("Jenis event notifikasi tidak valid.");
-      }
-
-      const template = String(messageTemplate ?? "").trim();
-
-      if (!template) {
-        throw new Error("Format pesan tidak boleh kosong.");
-      }
-
-      setError("");
-
-      try {
-        const res = await request(SETTINGS_ENDPOINT, {
-          method: "PUT",
-          body: {
-            event_type: event.event_type,
-            // Ikut dikirim supaya status event tidak berubah
-            // kalau backend mewajibkan field ini.
-            is_enabled: toBool(event.is_enabled),
-            message_template: template,
-          },
-        });
-
-        await refreshEvents();
-
-        return res;
-      } catch (err) {
-        setError(getErrorMessage(err, "Gagal menyimpan format pesan."));
-
-        throw err;
-      }
-    },
-    [refreshEvents]
-  );
-
-  // ==========================================
-  // EVENT CRUD NOT SUPPORTED
-  // ==========================================
-
-  const addEvent = useCallback(async () => {
-    throw new Error("Penambahan jenis event tidak didukung API.");
-  }, []);
-
-  const deleteEvent = useCallback(async () => {
-    throw new Error("Penghapusan jenis event tidak didukung API.");
-  }, []);
-
-  // ==========================================
   // DERIVED DATA
   // ==========================================
 
@@ -661,10 +594,7 @@ const useNotificationSettings = () => {
     updateGroup,
     deleteGroup,
     toggleGroupStatus,
-    addEvent,
     updateEvent,
-    updateEventTemplate,
-    deleteEvent,
     toggleEventStatus,
   };
 };

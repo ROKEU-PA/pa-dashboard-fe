@@ -27,7 +27,6 @@ const toBool = (value) =>
 
 const getGroupId = (group) => group?._id ?? group?.id ?? null;
 
-// Backend: pic_phone_numbers berupa array string datar
 const getPicList = (group) => {
   const phones = Array.isArray(group?.pic_phone_numbers)
     ? group.pic_phone_numbers
@@ -146,7 +145,6 @@ const WhatsAppGroup = ({
     try {
       await action();
     } catch {
-      // Error ditampilkan oleh parent/hook (state `error` atau toast).
     } finally {
       setBusyId(null);
     }
@@ -166,8 +164,6 @@ const WhatsAppGroup = ({
 
     if (!confirmed) return;
 
-    // Kirim ID sebagai argumen pertama (sesuai deleteGroup(id) di hook),
-    // objek grup sebagai argumen kedua.
     runAction(group, () => onDelete(getGroupId(group), group));
   };
 

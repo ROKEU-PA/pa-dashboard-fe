@@ -10,14 +10,10 @@ import {
   ChevronsRight,
   AlertCircle,
   RefreshCw,
-  Eye,
-  Pencil,
 } from "lucide-react";
 
-import { getTemplate } from "../utils/notificationTemplate";
-
 const ITEMS_PER_PAGE = 5;
-const COLUMN_COUNT = 6;
+const COLUMN_COUNT = 4;
 const EVENT_CONFIG = {
   "spp.submitted": {
     name: "SPP Masuk",
@@ -119,12 +115,10 @@ function EventTypeBadge({ type }) {
   );
 }
 
-function EventRow({ event, index, disabled, onToggle, onPreview, onEdit }) {
+function EventRow({ event, index, disabled, onToggle }) {
   const active = event.is_enabled;
   const config = EVENT_CONFIG[event.event_type] || {};
   const Icon = config.icon || Mail;
-  const template = getTemplate(event);
-  const isCustom = String(event?.message_template ?? "").trim().length > 0;
 
   return (
     <tr className="border-b border-slate-100 transition-colors hover:bg-slate-50/70 last:border-0 dark:border-slate-800 dark:hover:bg-slate-800/60">
@@ -163,69 +157,18 @@ function EventRow({ event, index, disabled, onToggle, onPreview, onEdit }) {
         </p>
       </td>
 
-      {/* Template pesan */}
-      <td className="px-3 py-3">
-        <span
-          className={`mb-1 inline-flex rounded-full px-2 py-0.5 text-[9px] font-semibold ${
-            isCustom
-              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
-              : "bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400"
-          }`}
-        >
-          {isCustom ? "Kustom" : "Bawaan"}
-        </span>
-
-        <div className="flex items-start gap-2">
-          <p
-            title={template}
-            className="line-clamp-3 min-w-0 flex-1 whitespace-pre-line break-words rounded-md bg-slate-50 px-2 py-1.5 font-mono text-[10px] leading-4 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
-          >
-            {template || "Belum ada format pesan."}
-          </p>
-
-          {onEdit && (
-            <button
-              type="button"
-              onClick={() => onEdit(event)}
-              title="Edit format pesan"
-              aria-label={`Edit format pesan ${event.name}`}
-              className="shrink-0 rounded-md border border-slate-200 p-1.5 text-slate-500 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-600 dark:border-slate-700 dark:text-slate-400 dark:hover:border-emerald-800 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-400"
-            >
-              <Pencil size={13} />
-            </button>
-          )}
-        </div>
-      </td>
-
       {/* Status */}
       <td className="px-3 py-3">
-        <div className="flex flex-col items-center justify-center gap-2">
-          <StatusBadge active={active} />
-
+        <div className="flex items-center justify-center gap-2.5">
           <ToggleSwitch
             checked={active}
             disabled={disabled}
             label={`Ubah status ${event.name}`}
             onChange={(value) => onToggle?.(event, value)}
           />
-        </div>
-      </td>
 
-      {/* Aksi */}
-      <td className="px-3 py-3 text-center">
-        {onPreview ? (
-          <button
-            type="button"
-            onClick={() => onPreview(event)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[10px] font-medium text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 dark:border-slate-700 dark:bg-transparent dark:text-slate-300 dark:hover:border-blue-800 dark:hover:bg-blue-500/10 dark:hover:text-blue-400"
-            title="Preview pesan notifikasi"
-          >
-            <Eye size={13} />
-            Preview
-          </button>
-        ) : (
-          <span className="text-xs text-slate-300 dark:text-slate-600">-</span>
-        )}
+          <StatusBadge active={active} />
+        </div>
       </td>
     </tr>
   );
@@ -235,15 +178,11 @@ export default function NotificationEvent({
   events = [],
   loading = false,
   onToggle,
-  onPreview,
-  onEdit,
 }) {
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [savingType, setSavingType] = useState("");
 
-  // Body request ke PUT /notification-settings:
-  // { event_type: event.event_type, is_enabled: value }
   const handleToggle = async (event, value) => {
     if (!onToggle || savingType) return;
 
@@ -252,7 +191,6 @@ export default function NotificationEvent({
     try {
       await onToggle(event, value);
     } catch {
-      // Error ditampilkan oleh parent/hook (state `error` atau toast).
     } finally {
       setSavingType("");
     }
@@ -274,14 +212,12 @@ export default function NotificationEvent({
 
     if (!keyword) return normalizedEvents;
 
-    return normalizedEvents.filter((event) => {
-      return (
+    return normalizedEvents.filter(
+      (event) =>
         event.name.toLowerCase().includes(keyword) ||
         event.description.toLowerCase().includes(keyword) ||
-        event.event_type.toLowerCase().includes(keyword) ||
-        getTemplate(event).toLowerCase().includes(keyword)
-      );
-    });
+        event.event_type.toLowerCase().includes(keyword)
+    );
   }, [normalizedEvents, search]);
 
   const totalPages = Math.max(
@@ -323,8 +259,7 @@ export default function NotificationEvent({
             </h2>
 
             <p className="mt-0.5 text-[10px] text-slate-400 dark:text-slate-500">
-              Aktifkan atau nonaktifkan notifikasi dan atur format pesan untuk
-              setiap jenis event.
+              Aktifkan atau nonaktifkan notifikasi untuk setiap jenis event.
             </p>
           </div>
         </div>
@@ -342,7 +277,7 @@ export default function NotificationEvent({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama jenis event, deskripsi, atau format pesan..."
+            placeholder="Cari nama atau deskripsi jenis event..."
             aria-label="Cari jenis event"
             className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-[11px] text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-blue-500"
           />
@@ -351,14 +286,12 @@ export default function NotificationEvent({
 
       {/* Table */}
       <div className="mx-2 mb-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
-        <table className="w-full min-w-[980px] table-fixed border-collapse text-left">
+        <table className="w-full min-w-[640px] table-fixed border-collapse text-left">
           <colgroup>
-            <col className="w-[5%]" />
-            <col className="w-[20%]" />
-            <col className="w-[19%]" />
+            <col className="w-[7%]" />
             <col className="w-[33%]" />
-            <col className="w-[12%]" />
-            <col className="w-[11%]" />
+            <col className="w-[40%]" />
+            <col className="w-[20%]" />
           </colgroup>
 
           <thead>
@@ -366,25 +299,14 @@ export default function NotificationEvent({
               <th className="px-3 py-3 text-center text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                 No.
               </th>
-
               <th className="px-3 py-3 text-left text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                 Jenis Event
               </th>
-
               <th className="px-3 py-3 text-left text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                 Deskripsi
               </th>
-
-              <th className="px-3 py-3 text-left text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                Template Pesan
-              </th>
-
               <th className="px-3 py-3 text-center text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                 Status
-              </th>
-
-              <th className="px-3 py-3 text-center text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                Aksi
               </th>
             </tr>
           </thead>
@@ -395,7 +317,6 @@ export default function NotificationEvent({
                 <td colSpan={COLUMN_COUNT} className="py-12 text-center">
                   <div className="flex flex-col items-center gap-2">
                     <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-blue-500 dark:border-slate-700 dark:border-t-blue-500" />
-
                     <p className="text-xs text-slate-400 dark:text-slate-500">
                       Memuat pengaturan event...
                     </p>
@@ -410,8 +331,6 @@ export default function NotificationEvent({
                   index={(safePage - 1) * ITEMS_PER_PAGE + index + 1}
                   disabled={savingType === event.event_type}
                   onToggle={handleToggle}
-                  onPreview={onPreview}
-                  onEdit={onEdit}
                 />
               ))
             ) : (
@@ -421,11 +340,9 @@ export default function NotificationEvent({
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
                       <Inbox size={20} />
                     </div>
-
                     <p className="mt-3 text-xs font-semibold text-slate-600 dark:text-slate-200">
                       {search ? "Event tidak ditemukan" : "Belum ada jenis event"}
                     </p>
-
                     <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
                       {search
                         ? "Coba gunakan kata kunci pencarian lain."
@@ -464,7 +381,6 @@ export default function NotificationEvent({
             >
               <ChevronsLeft size={14} />
             </button>
-
             <button
               type="button"
               onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
@@ -474,11 +390,9 @@ export default function NotificationEvent({
             >
               <ChevronLeft size={14} />
             </button>
-
             <span className="flex h-8 min-w-[2rem] items-center justify-center rounded-lg bg-blue-600 px-2 text-xs font-semibold tabular-nums text-white">
               {safePage}
             </span>
-
             <button
               type="button"
               onClick={() =>
@@ -490,7 +404,6 @@ export default function NotificationEvent({
             >
               <ChevronRight size={14} />
             </button>
-
             <button
               type="button"
               onClick={() => setCurrentPage(totalPages)}

@@ -2,19 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiRequest } from "@/services/APIHelper";
 
 const WA_GROUPS_ENDPOINT = "/whatsapp/groups";
-const WA_LOGOUT_ENDPOINT = "/whatsapp/logout"; // sesuaikan dengan Postman
+const WA_LOGOUT_ENDPOINT = "/logout";
 
-// ==========================================
-// REQUEST
-// apiRequest sudah meng-stringify body, memberi header JSON, dan
-// menambahkan token. Status non-2xx dilempar sebagai Error.
-// ==========================================
-
-const request = async (url, { method = "GET", body } = {}) => {
+const request = async (url, { method = "GET", body, token = null, isGateway = false } = {}) => {
   const res = await apiRequest({
     url,
     ...(method !== "GET" ? { method } : {}),
     ...(body !== undefined ? { options: { body } } : {}),
+    token,
+    isGateway
   });
 
   if (res?.success === false || res?.status === false) {
@@ -29,8 +25,6 @@ const request = async (url, { method = "GET", body } = {}) => {
 // ==========================================
 // HELPER
 // ==========================================
-
-// Respons apiRequest berupa isi JSON, bukan objek axios.
 const extractGroups = (res) => {
   if (Array.isArray(res)) return res;
   if (Array.isArray(res?.data)) return res.data;
@@ -54,8 +48,6 @@ const useWhatsAppGateway = () => {
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  // Hanya respons dari request terakhir yang boleh mengubah state.
   const requestIdRef = useRef(0);
   const mountedRef = useRef(true);
 
@@ -109,22 +101,21 @@ const useWhatsAppGateway = () => {
   }, [refresh]);
 
   // ==========================================
-  // LOGOUT AKUN WHATSAPP
+  // LOGOUT AKUN WHATSAPP (POST ke Gateway: /wa/api/logout)
   // ==========================================
 
   const logout = useCallback(async () => {
     try {
-      const res = await request(WA_LOGOUT_ENDPOINT, { method: "POST" });
+      const res = await request(WA_LOGOUT_ENDPOINT, {
+        method: "POST",
+        isGateway: true,
+      });
 
       if (mountedRef.current) setGroups([]);
-
-      // Ambil status terbaru dari gateway setelah logout.
       await refresh();
 
       return res;
     } catch (err) {
-      // Dibungkus Error supaya dialog di WhatsAppGateway
-      // menampilkan pesan dari backend.
       throw new Error(
         getErrorMessage(err, "Gagal logout akun WhatsApp.")
       );

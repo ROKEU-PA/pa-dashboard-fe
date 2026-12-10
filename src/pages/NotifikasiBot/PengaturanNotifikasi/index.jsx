@@ -1,15 +1,13 @@
 // PengaturanNotifikasi/index.jsx
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { Settings, X } from "lucide-react";
 import WhatsAppGroup from "./components/WhatsAppGroup";
 import WhatsAppGroupForm from "./components/WhatsAppGroupForm";
 import NotificationEvent from "./components/NotificationEvent";
-import NotificationTemplateForm from "./components/NotificationTemplateForm";
-import WhatsAppMessagePreview from "./components/WhatsAppMessagePreview";
 import WhatsAppGateway from "./components/WhatsAppGateway";
 import useNotificationSettings from "./hooks/useNotificationSettings";
 import useWhatsAppGateway from "./hooks/useWhatsAppGateway";
-import { getTemplate, renderTemplate } from "./utils/notificationTemplate";
+
 const getGroupId = (group) => group?._id ?? group?.id ?? null;
 
 export default function PengaturanNotifikasi() {
@@ -17,8 +15,6 @@ export default function PengaturanNotifikasi() {
   const gateway = useWhatsAppGateway();
   const [formOpen, setFormOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState(null);
-  const [previewEvent, setPreviewEvent] = useState(null);
-  const [editingEvent, setEditingEvent] = useState(null);
 
   // ==========================================
   // FORM GRUP
@@ -52,29 +48,6 @@ export default function PengaturanNotifikasi() {
       throw err;
     }
   };
-
-  // ==========================================
-  // TEMPLATE PESAN
-  // ==========================================
-  const closeTemplateForm = useCallback(() => setEditingEvent(null), []);
-  const handleSubmitTemplate = async (event, template) => {
-    try {
-      await settings.updateEventTemplate(event, template);
-    } catch (err) {
-      settings.clearError();
-      throw err;
-    }
-  };
-
-  // ==========================================
-  // PREVIEW PESAN
-  // ==========================================
-  const closePreview = useCallback(() => setPreviewEvent(null), []);
-  const previewMessage = useMemo(
-    () => (previewEvent ? renderTemplate(getTemplate(previewEvent)) : ""),
-    [previewEvent]
-  );
-  const previewGroupName = settings.activeGroups?.[0]?.group_name || "";
 
   // ==========================================
   // RENDER
@@ -128,13 +101,11 @@ export default function PengaturanNotifikasi() {
         onToggle={settings.toggleGroupStatus}
       />
 
-      {/* TABEL 2: JENIS EVENT + TEMPLATE PESAN */}
+      {/* TABEL 2: JENIS EVENT (aktif/nonaktif saja) */}
       <NotificationEvent
         events={settings.events}
         loading={settings.loading}
         onToggle={settings.toggleEventStatus}
-        onPreview={setPreviewEvent}
-        onEdit={setEditingEvent}
       />
 
       {/* TABEL 3: GATEWAY WHATSAPP */}
@@ -154,22 +125,6 @@ export default function PengaturanNotifikasi() {
         initialData={editingGroup}
         waGroups={gateway.groups}
         waGroupsLoading={gateway.loading}
-      />
-
-      {/* MODAL EDIT TEMPLATE PESAN */}
-      <NotificationTemplateForm
-        event={editingEvent}
-        onClose={closeTemplateForm}
-        onSubmit={handleSubmitTemplate}
-      />
-
-      {/* MODAL PREVIEW PESAN */}
-      <WhatsAppMessagePreview
-        event={previewEvent}
-        messageBody={previewMessage}
-        groupName={previewGroupName}
-        isSample
-        onClose={closePreview}
       />
     </div>
   );

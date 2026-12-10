@@ -206,7 +206,7 @@ const NotificationTable = ({
               </th>
 
               <th scope="col" className={`${headerClass} text-center`}>
-                Aksi
+                Detail Pesan
               </th>
             </tr>
           </thead>
@@ -297,14 +297,14 @@ const NotificationTable = ({
                     <StatusBadge status={item.status} />
                   </td>
 
-                  {/* ACTION */}
+                  {/* DETAIL PESAN */}
                   <td className="px-5 py-4 text-center">
                     <button
                       type="button"
                       onClick={() => onViewDetail?.(item)}
                       className="inline-flex items-center justify-center rounded-lg p-2 text-blue-600 transition hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/50"
-                      title="Lihat detail"
-                      aria-label="Lihat detail notifikasi"
+                      title="Lihat detail dan isi pesan"
+                      aria-label="Lihat detail dan isi pesan notifikasi"
                     >
                       <Eye size={17} />
                     </button>

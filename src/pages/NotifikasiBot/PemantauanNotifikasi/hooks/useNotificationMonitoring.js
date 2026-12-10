@@ -5,12 +5,9 @@ import { apiRequest } from "@/services/APIHelper";
 // KONSTANTA
 // =====================================================
 
-// Prefix "/api" sudah ada di REACT_APP_API_BASE_URL.
 const LOG_ENDPOINT = "/notification-logs";
 const GROUP_ENDPOINT = "/notification-groups";
-
 const ITEMS_PER_PAGE = 10;
-
 const INITIAL_FILTERS = {
   search: "",
   status: "",
@@ -116,8 +113,6 @@ const buildPagination = (data = {}, fallbackPage) => ({
   last_page: Number(data.last_page) || 1,
 });
 
-// Gabungkan nilai unik; kembalikan array lama kalau tidak ada yang baru
-// supaya tidak memicu render ulang yang tidak perlu.
 const mergeValues = (current, incoming) => {
   const next = new Set(current);
 
@@ -158,7 +153,6 @@ const useNotificationMonitoring = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Hanya respons dari request terakhir yang boleh mengubah state.
   const requestIdRef = useRef(0);
   const mountedRef = useRef(true);
 
@@ -170,8 +164,6 @@ const useNotificationMonitoring = () => {
     };
   }, []);
 
-  // Filter yang dikirim ke server. "search" sengaja tidak ikut,
-  // karena pencarian difilter lokal.
   const serverFilters = useMemo(
     () => ({
       status: filters.status,
@@ -229,7 +221,6 @@ const useNotificationMonitoring = () => {
     }
   }, [currentPage, serverFilters]);
 
-  // Fetch otomatis saat halaman / filter server berubah
   useEffect(() => {
     loadNotifications();
   }, [loadNotifications]);
@@ -253,7 +244,6 @@ const useNotificationMonitoring = () => {
             .filter(Boolean)
         );
       } catch {
-        // Opsi grup tetap memakai nilai yang muncul di log.
       }
     };
 
@@ -264,8 +254,6 @@ const useNotificationMonitoring = () => {
     };
   }, []);
 
-  // Ingat nilai yang pernah muncul supaya opsi tidak menyusut
-  // setelah satu filter dipilih.
   useEffect(() => {
     setSeenGroups((prev) =>
       mergeValues(
@@ -331,7 +319,6 @@ const useNotificationMonitoring = () => {
   const handleFilterChange = useCallback((field, value) => {
     setFilters((prev) => ({ ...prev, [field]: value }));
 
-    // Pencarian lokal tidak perlu pindah halaman.
     if (field !== "search") setCurrentPageState(1);
   }, []);
 
