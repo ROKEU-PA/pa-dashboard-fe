@@ -38,6 +38,7 @@ function Arsip() {
 
   const { listMenu, userData } = useContext(AppContext);
 
+<<<<<<< HEAD
   // [REVISI] Normalisasi role: semua role selain "user" diperlakukan seperti PIC/Admin
   const role = String(
     userData?.role ?? userData?.role_name ?? userData?.user?.role ?? ""
@@ -72,9 +73,38 @@ function Arsip() {
     sortDir,
     handleSortChange,
   } = useSatkerLogic();
+=======
+const {
+  openEditModal,
+  formData,
+  setFormData,
+  fetchTable,
+  fetchType,
+  dataTable,
+  setFilter,
+  pdfToOpen,
+  setPDFtoOpen,
+  filter,
+  types,
+  handleChange,
+  handleSubmit,
+  variantModal,
+  setVariantModal,
+  isOpenModal,
+  setIsOpenModal,
+  page,
+  setPage,
+  rowsPerPage,
+  setRowsPerPage,
+  totalPages,
+  sortBy,
+  sortDir,
+  handleSortChange,
+} = useSatkerLogic();
+>>>>>>> origin/chunk-upload
 
   // STATE LOKAL UNTUK UI
-  const [isFiltered, setIsFiltered] = useState(() => {
+const [isFiltered, setIsFiltered] = useState(() => {
   try {
     const saved = sessionStorage.getItem("eArsipPageState");
     return saved ? Boolean(JSON.parse(saved).isFiltered) : false;
@@ -84,10 +114,13 @@ function Arsip() {
 });
   const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [isOpenPDF, setIsOpenPDF] = useState(false);
+<<<<<<< HEAD
   const [variantModal, setVariantModal] = useState("");
   const [isOpenModal, setIsOpenModal] = useState(false);
 
   // [REVISI] state sortBy, sortDir, page, rowsPerPage, totalPages lokal dihapus (sudah dari hook)
+=======
+>>>>>>> origin/chunk-upload
 
   const [selectOpen, setSelectOpen] = useState(false);
   const [selectOpenJenis, setSelectOpenJenis] = useState(false);
@@ -162,8 +195,11 @@ const isStateRestored = React.useRef(false);
 
   const fileExtension = getFileExtension(pdfToOpen);
 
+<<<<<<< HEAD
   // [REVISI] handleSortChange lokal dihapus (sudah dari hook)
 
+=======
+>>>>>>> origin/chunk-upload
   const handleFilterChange = (key, value) => {
     setFilter((prev) => {
       const newFilter = { ...prev, [key]: value };
@@ -220,6 +256,7 @@ const handleApplyFilter = (e) => {
   const getAcceptedFileType = () =>
     ".pdf,.PDF,.rar,.RAR,.zip,.ZIP";
 
+<<<<<<< HEAD
   useEffect(() => {
     if (isFiltered) fetchTable();
     // [REVISI] fetchTable dikeluarkan dari dependency supaya tidak looping
@@ -236,6 +273,24 @@ const handleApplyFilter = (e) => {
     sortBy,
     sortDir,
   ]);
+=======
+useEffect(() => {
+  if (!isFiltered) return;
+
+  fetchTable();
+}, [
+  isFiltered,
+  filter.tahun,
+  filter.satker,
+  filter.searchKey,
+  filter.startDate,
+  filter.endDate,
+  page,
+  rowsPerPage,
+  sortBy,
+  sortDir,
+]);
+>>>>>>> origin/chunk-upload
 
 
   // Ambil tipe arsip tanpa bergantung pada perubahan filter.
@@ -464,13 +519,13 @@ const handleApplyFilter = (e) => {
               </span>
 
               <span className="text-lg font-black text-slate-800 dark:text-white">
-                {filter.satkerName}{" "}
+              {filter.satkerName || "Semua Biro"}{" "}
 
-                <span className="text-blue-500 font-black px-1.5 opacity-50">
-                  |
-                </span>{" "}
+              <span className="text-blue-500 font-black px-1.5 opacity-50">
+                |
+              </span>{" "}
 
-                {filter.tahun}
+              {filter.tahun || "Semua Tahun"}
               </span>
             </div>
 
@@ -514,6 +569,7 @@ const handleApplyFilter = (e) => {
                     setFormData((prev) => ({
                       ...prev,
                       tahun: filter.tahun,
+                      kode_biro: filter.satker,
                     }));
                     setVariantModal("Add");
                   }}
@@ -739,7 +795,7 @@ const handleApplyFilter = (e) => {
                 onPageChange={setPage}
                 rowsPerPage={rowsPerPage}
                 onRowsPerPageChange={(value) => {
-                  setRowsPerPage(value);
+                  setRowsPerPage(Number(value));
                   setPage(0);
                 }}
               />
@@ -939,6 +995,7 @@ const handleApplyFilter = (e) => {
                 setFormData((prev) => ({
                   ...prev,
                   type_id: e.target.value,
+                  type: e.target.value,
                 }))
               }
               value={formData?.type_id || ""}
