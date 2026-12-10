@@ -137,10 +137,7 @@ export const menuItems = [
     path: "/kalender",
     icon: <Calendar strokeWidth={1.5} />,
   },
-<<<<<<< HEAD
 
-=======
->>>>>>> origin/chunk-upload
   {
     name: "Barang Milik Negara",
     adminOnly: true,
@@ -192,13 +189,10 @@ export const menuItems = [
     path: "/dashboard/helpdesk",
     icon: <MessageSquare strokeWidth={3} />,
   },
-<<<<<<< HEAD
 
   // ==========================================
   // MANAJEMEN - KHUSUS ADMIN
   // ==========================================
-=======
->>>>>>> origin/chunk-upload
   {
     name: "Manajemen",
     icon: <Settings strokeWidth={1.5} />,
@@ -213,11 +207,6 @@ export const menuItems = [
         name: "Pagu Tim",
         path: "/management/teams/pagu",
         icon: <DollarSign strokeWidth={1.5} />,
-      },
-      {
-        name: "Data IKPA",
-        path: "/management/ikpa",
-        icon: <Award strokeWidth={1.5} />,
       },
       {
         name: "Dashboard Manage",
@@ -242,8 +231,4 @@ export const menuItems = [
       },
     ],
   },
-<<<<<<< HEAD
 ];
-=======
-];
->>>>>>> origin/chunk-upload
