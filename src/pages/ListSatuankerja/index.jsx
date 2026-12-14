@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-
 import Paper from "@/components/Paper";
 import TablePagination from "@/components/TablePagination";
 import Modal from "@/components/Modal";
@@ -785,10 +784,6 @@ function ListSatuanKerjaPage() {
                 <p className="text-xs text-slate-500 dark:text-white font-medium italic ml-1">
                   * Maksimal 1,5 GB untuk jenis GUP & PTUP. Di luar jenis
                   tersebut maksimal 200 MB.
-                </p>
-
-                <p className="text-xs text-red-500 font-medium italic ml-1">
-                  * Untuk file dibawah 50 MB Wajib berformat PDF.
                 </p>
               </div>
             )}

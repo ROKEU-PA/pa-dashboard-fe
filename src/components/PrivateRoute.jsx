@@ -52,6 +52,9 @@ const PrivateRoute = ({ children }) => {
       { path: "/compilation" },
       { path: "/user-management" },
       { path: "/soon" },
+      { path: "/notifikasi-bot" },
+      { path: "/notifikasi-bot/pemantauan" },
+      { path: "/notifikasi-bot/pengaturan" },
     ];
 
     const isAllowed = isAuthorizedRoute(

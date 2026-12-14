@@ -140,6 +140,14 @@ export const isAuthorizedRoute = (pathname, userData, menus = []) => {
     return true;
   }
 
+    // Akses sementara Notifikasi Bot untuk PIC
+  if (
+    userRole === ROLES.PIC &&
+    normalizedPath.startsWith("/notifikasi-bot")
+  ) {
+    return true;
+  }
+
   if (ADMIN_ONLY_ROUTES.some((route) => normalizedPath === route)) {
     return userRole === ROLES.SUPER_ADMIN || userRole === ROLES.ADMIN;
   }

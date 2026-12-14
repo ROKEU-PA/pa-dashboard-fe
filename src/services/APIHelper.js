@@ -6,13 +6,16 @@ export async function apiRequest({
   options = {},
   isMultiType = false,
   token = null,
+  isGateway = false,
 }) {
   const auth = sessionStorage.getItem("auth");
   const accessToken = !token ? JSON.parse(auth)?.accessToken : token;
 
   if (!accessToken) return;
 
-  const path = import.meta.env.REACT_APP_API_BASE_URL + url;
+  const path = isGateway
+    ? import.meta.env.REACT_APP_WA_BASE_URL + url
+    : import.meta.env.REACT_APP_API_BASE_URL + url;
   const { body } = options;
 
   if (!path || typeof path !== "string") {
@@ -21,13 +24,19 @@ export async function apiRequest({
   }
 
   try {
+    const gatewayHeaders = isGateway
+      ? { "x-api-key": import.meta.env.REACT_APP_WA_API_KEY }
+      : {};
+
     const headers = !isMultiType
       ? {
           "Content-Type": "application/json",
           ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
+          ...gatewayHeaders,
         }
       : {
           ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
+          ...gatewayHeaders,
         };
 
     const response = await fetch(path, {
@@ -49,7 +58,9 @@ export async function apiRequest({
 
     if (!response.ok) {
       const errorMessage =
-        typeof data === "string" ? data : data?.message || "Request failed";
+        typeof data === "string"
+          ? data
+          : data?.message || data?.error || "Request failed";
       toast.error(errorMessage);
       if (errorMessage === "Token is Expired") {
         sessionStorage.removeItem("auth");

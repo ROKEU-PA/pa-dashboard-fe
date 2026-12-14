@@ -28,8 +28,6 @@ import {
 import { useSatkerLogic } from "./hooks/useSatkerLogic";
 import { useBulkUpload } from "./hooks/useBulkUpload";
 
-const MAX_FILE_SIZE = 50 * 1024 * 1024;
-
 function TambahArsip() {
   const { listMenu, userData } = useContext(AppContext);
   const navigate = useNavigate();
@@ -143,12 +141,6 @@ useEffect(() => {
 
     if (!isPdf) {
       alert("File yang dipilih harus berupa PDF.");
-      input.value = "";
-      return;
-    }
-
-    if (file.size > MAX_FILE_SIZE) {
-      alert("Ukuran file maksimal 50 MB.");
       input.value = "";
       return;
     }
@@ -281,7 +273,10 @@ useEffect(() => {
 
               <button
                 type="button"
-                onClick={() => setActiveTab("single")}
+                onClick={() => {
+                  setActiveTab("single");
+                  clearBulkFiles();
+                }}
                 className={`group relative flex items-center gap-4 rounded-2xl border p-4 text-left transition-all duration-200 ${
                   activeTab === "single"
                     ? "border-blue-500 bg-blue-50/60 shadow-sm dark:bg-blue-500/10"
@@ -566,7 +561,7 @@ useEffect(() => {
                     )}
 
                     <p className="mt-4 text-[11px] text-slate-400 dark:text-slate-500">
-                      PDF • Maksimal 50 MB
+                      Format PDF
                     </p>
                   </label>
 
@@ -770,7 +765,7 @@ useEffect(() => {
                   </div>
 
                   <p className="mt-4 text-[11px] text-slate-400 dark:text-slate-500">
-                    PDF maksimal 50 MB per file
+                    Format PDF, tanpa batas ukuran per file
                   </p>
                 </div>
               </div>
