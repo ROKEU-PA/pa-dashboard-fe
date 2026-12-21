@@ -207,6 +207,16 @@ const CALENDAR_CSS = `
 }
 `;
 
+const MAX_EVENT_TITLE = 20;
+
+const truncateText = (text, max = MAX_EVENT_TITLE) => {
+  const chars = Array.from(String(text ?? "").trim());
+
+  return chars.length > max
+    ? `${chars.slice(0, max).join("").trimEnd()}...`
+    : chars.join("");
+};
+
 const getCurrentMonth = () => {
   const now = new Date();
 
@@ -253,19 +263,22 @@ export default function CalendarPage() {
   const [showSelectedAgenda, setShowSelectedAgenda] = useState(true);
   const [showMonthlyRecap, setShowMonthlyRecap] = useState(false);
 
+  // PERUBAHAN: baca role dari _role_ juga, dan semua role "admin" boleh.
   const role = String(
-    userData?.role ?? userData?._role ?? userData?.user_role ?? ""
-  ).toLowerCase();
+    userData?._role_ ??
+      userData?.role ??
+      userData?._role ??
+      userData?.user_role ??
+      ""
+  )
+    .toLowerCase()
+    .trim();
 
-  const isAdminOrPIC = ["admin", "pic"].includes(role);
+  const isAdminOrPIC = role.includes("admin") || role === "pic";
 
   const inputClass =
     "box-border w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200";
 
-  /*
-   * APIHelper.js tetap tidak diubah.
-   * Token diambil dari sessionStorage dan diteruskan ke apiRequest.
-   */
   const getAccessToken = () => {
     try {
       const auth = JSON.parse(
@@ -327,7 +340,6 @@ export default function CalendarPage() {
 
   useEffect(() => {
     fetchNotes();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Data hari libur nasional
@@ -716,6 +728,10 @@ export default function CalendarPage() {
       (a.time || "").localeCompare(b.time || "")
     );
 
+  const selectedDateHolidays = holidays.filter(
+    (holiday) => holiday.extendedProps?.date === selectedDate
+  );
+
   const renderAgendaActions = (note) => {
     if (!isAdminOrPIC) return null;
 
@@ -837,6 +853,28 @@ export default function CalendarPage() {
               right: "",
             }}
             buttonText={{ today: "Today" }}
+            eventContent={(arg) => {
+              const { event } = arg;
+              const isHoliday = Boolean(event.extendedProps?.isHoliday);
+
+              const fullText = isHoliday
+                ? event.title
+                : event.extendedProps?.note || event.title;
+
+              const time = event.extendedProps?.time;
+              const prefix =
+                !isHoliday && time ? `${time.slice(0, 5)} ` : "";
+
+              return (
+                <div
+                  className="fc-event-title"
+                  title={`${prefix}${fullText}`}
+                >
+                  {prefix}
+                  {truncateText(fullText)}
+                </div>
+              );
+            }}
             eventClick={(info) => {
               const event = info.event;
               const date =
@@ -845,21 +883,6 @@ export default function CalendarPage() {
 
               setSelectedDate(date);
               setShowSelectedAgenda(true);
-
-              if (event.extendedProps?.isHoliday) {
-                alert(`${event.title}\n${formatDate(date)}`);
-                return;
-              }
-
-              const time = event.extendedProps?.time;
-              const note =
-                event.extendedProps?.note || event.title;
-
-              alert(
-                `Date: ${date}` +
-                  (time ? `\nTime: ${time.slice(0, 5)}` : "") +
-                  `\nAgenda: ${note}`
-              );
             }}
           />
 
@@ -1200,11 +1223,33 @@ export default function CalendarPage() {
                 )}
 
                 {selectedDate &&
-                  selectedDateNotes.length === 0 && (
+                  selectedDateNotes.length === 0 &&
+                  selectedDateHolidays.length === 0 && (
                     <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                       No agenda for this date.
                     </p>
                   )}
+
+                {selectedDateHolidays.map((holiday) => (
+                  <article
+                    key={holiday.id}
+                    className="rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10"
+                    style={{
+                      borderLeftWidth: 4,
+                      borderLeftColor: "#FCA5A5",
+                    }}
+                  >
+                    <p className="break-words text-sm font-bold text-red-700 dark:text-red-300">
+                      {holiday.title}
+                    </p>
+                    <p className="mt-2 text-xs text-red-600/80 dark:text-red-300/80">
+                      National holiday
+                    </p>
+                    <p className="mt-1 text-xs text-red-600/80 dark:text-red-300/80">
+                      {formatDate(holiday.extendedProps?.date)}
+                    </p>
+                  </article>
+                ))}
 
                 {selectedDateNotes.map((note) => (
                   <article
